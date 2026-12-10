@@ -31,7 +31,7 @@ The detail of every module, with the issue that built it, is in `docs/architectu
 touches before changing it, and update it (not this file) when a change alters what it says. `ModularityTest` checks the module boundaries and writes the module diagram and each
 module's dependencies to `target/spring-modulith-docs/`.
 
-- Stack: Spring Boot 4.1.3, Java 25, Maven (`./mvnw`), Spring Modulith 2.1.2, Apache Jena 6.2.0, Embabel 1.5.4 (Claude, default `claude-sonnet-5-5`), Vaadin Flow 25.3, Spring Security OAuth2 (GitHub, Google), Postgres 17 with Flyway (Hibernate `ddl-auto: validate`), Neo4j 2026.10.
+- Stack: Spring Boot 4.2.0, Java 25, Maven (`./mvnw`), Spring Modulith 2.2.0, Apache Jena 6.3.0, Embabel 1.5.5 (Claude, default `claude-sonnet-5-5`), Vaadin Flow 25.3, Spring Security OAuth2 (GitHub, Google), Postgres 17 with Flyway (Hibernate `ddl-auto: validate`), Neo4j 2026.10.
 - Modules (base package `app.rootology`):
   - `ontology`, `inference`, `experiments`: the quality suite's fixture (`OntologyDefinition`), its Jena arbiter and the five cases. Ground truth, see the conventions.
   - `facts`: Neo4j fact store with two graphs that never mix (`Suite` and the curated knowledge base `Kb`), loaded at startup from `src/main/resources/knowledge/` and validated (`KnowledgeValidator`: an invalid base stops startup); climate cells and the calendar rules (`FrostSeasonRule`, `FrostShiftRule`, `ClimateWindows`); `KnowledgeGraph.resolve`/`factsAbout`.
@@ -71,7 +71,7 @@ Phase 1, a personal assistant for a few invited users, still open:
 - Quality: #27 observability, part 2 (traces, a place for metrics); #157 audit follow-up (load, unread code, contribution guardrails); #192 a fixed Clock by default in tests.
 - Knowledge and climate: #148 remove the Italian zones (places and climate cells only); #158 local time from the garden's coordinates; #163 what is Italy-specific before other countries.
 - Later: #52 review policy per space and second opinions; #34 more collaborator roles; #99 support the project; #90 layout of areas in the garden (blocked: its value is being evaluated; step 1 on `feature/90-garden-plan`).
-- Tooling: #129 ponytail trial; #145 Spring Boot 4.1.4 when it is out; #172 LLM provider by configuration.
+- Tooling: #129 ponytail trial; #172 LLM provider by configuration.
 
 Phase 2, precision agriculture (umbrella #22): #21 the owner's weather station as the first real sensor (SOSA/SSN), then field sensors and operational decisions that escalate on missing or uncertain readings; #9 Embabel DICE may fit here.
 
