@@ -16,83 +16,88 @@ import java.net.URI;
 import java.time.Duration;
 
 /**
- * Fetches MeteoAlarm's Italian feed and the CAP documents it links (#136), through one circuit breaker and with
- * short timeouts like every external call (#29): a warning not read is not worth a request that hangs. The feed
- * sends no {@code ETag} or {@code Last-Modified}, so every read is a plain GET of the whole document.
+ * Fetches MeteoAlarm's Italian feed and the CAP documents it links (#136), through one
+ * circuit breaker and with short timeouts like every external call (#29): a warning not
+ * read is not worth a request that hangs. The feed sends no {@code ETag} or
+ * {@code Last-Modified}, so every read is a plain GET of the whole document.
  */
 @Component
 class MeteoAlarmClient {
 
-    /** The breaker's name, as the health check and the operational alerts show it. */
-    static final String SERVICE = "meteoalarm";
+	/** The breaker's name, as the health check and the operational alerts show it. */
+	static final String SERVICE = "meteoalarm";
 
-    private static final String FEED = "/feeds/meteoalarm-legacy-atom-italy";
+	private static final String FEED = "/feeds/meteoalarm-legacy-atom-italy";
 
-    private static final Logger log = LoggerFactory.getLogger(MeteoAlarmClient.class);
+	private static final Logger log = LoggerFactory.getLogger(MeteoAlarmClient.class);
 
-    private final RestClient restClient;
-    private final URI baseUrl;
-    private final CircuitBreaker breaker;
+	private final RestClient restClient;
 
-    @Autowired
-    MeteoAlarmClient(@Value("${rootology.meteoalarm.base-url}") String baseUrl, CircuitBreakers circuits) {
-        this(RestClient.builder().requestFactory(timeouts()).build(), URI.create(baseUrl.trim()),
-                circuits.create(SERVICE));
-    }
+	private final URI baseUrl;
 
-    MeteoAlarmClient(RestClient restClient, URI baseUrl, CircuitBreaker breaker) {
-        this.restClient = restClient;
-        this.baseUrl = baseUrl;
-        this.breaker = breaker;
-    }
+	private final CircuitBreaker breaker;
 
-    /**
-     * The Atom feed of the Italian warnings, as it came.
-     *
-     * @throws ServiceUnavailableException when the circuit is open or the read fails; the caller keeps its list
-     */
-    byte[] feed() {
-        return get(baseUrl.resolve(FEED));
-    }
+	@Autowired
+	MeteoAlarmClient(@Value("${rootology.meteoalarm.base-url}") String baseUrl, CircuitBreakers circuits) {
+		this(RestClient.builder().requestFactory(timeouts()).build(), URI.create(baseUrl.trim()),
+				circuits.create(SERVICE));
+	}
 
-    /**
-     * One CAP document by the link of its feed entry. A link on another host is refused, never fetched: the
-     * feed is outside input and its links are too.
-     */
-    byte[] cap(String capUrl) {
-        URI uri = URI.create(capUrl.trim());
-        if (uri.getHost() == null || !uri.getHost().equalsIgnoreCase(baseUrl.getHost())) {
-            log.warn("Refused a MeteoAlarm CAP document outside {}", baseUrl.getHost());
-            throw new ServiceUnavailableException("CAP document outside MeteoAlarm");
-        }
-        return get(uri);
-    }
+	MeteoAlarmClient(RestClient restClient, URI baseUrl, CircuitBreaker breaker) {
+		this.restClient = restClient;
+		this.baseUrl = baseUrl;
+		this.breaker = breaker;
+	}
 
-    private byte[] get(URI uri) {
-        if (!breaker.allowsCall()) {
-            throw new ServiceUnavailableException("MeteoAlarm is not reachable");
-        }
-        Timer.Sample call = breaker.startCall();
-        try {
-            byte[] body = restClient.get().uri(uri).retrieve().body(byte[].class);
-            if (body == null || body.length == 0) {
-                throw new ServiceUnavailableException("MeteoAlarm sent an empty reply");
-            }
-            breaker.success(call);
-            return body;
-        } catch (RuntimeException e) {
-            breaker.failure(call);
-            // The message may carry the document's address: log the type only (#27).
-            log.warn("MeteoAlarm call failed: {}", e.getClass().getSimpleName());
-            throw e;
-        }
-    }
+	/**
+	 * The Atom feed of the Italian warnings, as it came.
+	 * @throws ServiceUnavailableException when the circuit is open or the read fails; the
+	 * caller keeps its list
+	 */
+	byte[] feed() {
+		return get(baseUrl.resolve(FEED));
+	}
 
-    /** Short timeouts: the feed is polled again anyway. */
-    private static SimpleClientHttpRequestFactory timeouts() {
-        SimpleClientHttpRequestFactory timeouts = new SimpleClientHttpRequestFactory();
-        timeouts.setConnectTimeout(Duration.ofSeconds(3));
-        timeouts.setReadTimeout(Duration.ofSeconds(5));
-        return timeouts;
-    }
+	/**
+	 * One CAP document by the link of its feed entry. A link on another host is refused,
+	 * never fetched: the feed is outside input and its links are too.
+	 */
+	byte[] cap(String capUrl) {
+		URI uri = URI.create(capUrl.trim());
+		if (uri.getHost() == null || !uri.getHost().equalsIgnoreCase(baseUrl.getHost())) {
+			log.warn("Refused a MeteoAlarm CAP document outside {}", baseUrl.getHost());
+			throw new ServiceUnavailableException("CAP document outside MeteoAlarm");
+		}
+		return get(uri);
+	}
+
+	private byte[] get(URI uri) {
+		if (!breaker.allowsCall()) {
+			throw new ServiceUnavailableException("MeteoAlarm is not reachable");
+		}
+		Timer.Sample call = breaker.startCall();
+		try {
+			byte[] body = restClient.get().uri(uri).retrieve().body(byte[].class);
+			if (body == null || body.length == 0) {
+				throw new ServiceUnavailableException("MeteoAlarm sent an empty reply");
+			}
+			breaker.success(call);
+			return body;
+		}
+		catch (RuntimeException e) {
+			breaker.failure(call);
+			// The message may carry the document's address: log the type only (#27).
+			log.warn("MeteoAlarm call failed: {}", e.getClass().getSimpleName());
+			throw e;
+		}
+	}
+
+	/** Short timeouts: the feed is polled again anyway. */
+	private static SimpleClientHttpRequestFactory timeouts() {
+		SimpleClientHttpRequestFactory timeouts = new SimpleClientHttpRequestFactory();
+		timeouts.setConnectTimeout(Duration.ofSeconds(3));
+		timeouts.setReadTimeout(Duration.ofSeconds(5));
+		return timeouts;
+	}
+
 }

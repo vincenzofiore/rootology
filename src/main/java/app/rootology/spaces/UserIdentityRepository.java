@@ -7,11 +7,12 @@ import java.util.Optional;
 
 interface UserIdentityRepository extends JpaRepository<UserIdentity, Long> {
 
-    Optional<UserIdentity> findByProviderAndSubject(IdentityProvider provider, String subject);
+	Optional<UserIdentity> findByProviderAndSubject(IdentityProvider provider, String subject);
 
-    List<UserIdentity> findByUserIdOrderByLinkedAtAsc(Long userId);
+	List<UserIdentity> findByUserIdOrderByLinkedAtAsc(Long userId);
 
-    boolean existsByUserIdAndProvider(Long userId, IdentityProvider provider);
+	boolean existsByUserIdAndProvider(Long userId, IdentityProvider provider);
 
-    boolean existsByUserId(Long userId);
+	boolean existsByUserId(Long userId);
+
 }

@@ -17,38 +17,40 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * The answer about a crop the knowledge base does not know (#180): said plainly, no value, and for a member the
- * alias form of the Knowledge page with the name already in it.
+ * The answer about a crop the knowledge base does not know (#180): said plainly, no
+ * value, and for a member the alias form of the Knowledge page with the name already in
+ * it.
  */
 class UnknownSubjectCardTest {
 
-    private static final PipelineAnswer UNKNOWN = new PipelineAnswer("ask", List.of(), 0.0, false, false, null,
-            "The knowledge base does not know \"aglione\" yet", List.of(),
-            List.of(Note.of(Note.Kind.UNKNOWN_SUBJECT, "aglione")), null);
+	private static final PipelineAnswer UNKNOWN = new PipelineAnswer("ask", List.of(), 0.0, false, false, null,
+			"The knowledge base does not know \"aglione\" yet", List.of(),
+			List.of(Note.of(Note.Kind.UNKNOWN_SUBJECT, "aglione")), null);
 
-    @Test
-    void aMemberIsToldAndOfferedTheAliasForm() {
-        AnswerCard card = card(true);
+	@Test
+	void aMemberIsToldAndOfferedTheAliasForm() {
+		AnswerCard card = card(true);
 
-        assertThat(card.getElement().getTextRecursively()).contains("!{card.unknown}!", "!{card.unknown.text}!")
-                .doesNotContain("does not know");
-        assertThat(all(card).filter(Anchor.class::isInstance).map(a -> ((Anchor) a).getHref()))
-                .containsExactly("spaces/4/knowledge?alias=aglione");
-    }
+		assertThat(card.getElement().getTextRecursively()).contains("!{card.unknown}!", "!{card.unknown.text}!")
+			.doesNotContain("does not know");
+		assertThat(all(card).filter(Anchor.class::isInstance).map(a -> ((Anchor) a).getHref()))
+			.containsExactly("spaces/4/knowledge?alias=aglione");
+	}
 
-    @Test
-    void aGuestIsToldOnly() {
-        assertThat(all(card(false))).noneMatch(Anchor.class::isInstance);
-    }
+	@Test
+	void aGuestIsToldOnly() {
+		assertThat(all(card(false))).noneMatch(Anchor.class::isInstance);
+	}
 
-    private static AnswerCard card(boolean member) {
-        CurrentUser user = mock(CurrentUser.class);
-        when(user.canContribute(4)).thenReturn(member);
-        return AnswerCards.of(UNKNOWN, java.time.Instant.now(), java.time.ZoneId.of("Europe/Rome"), 4, user, null, mock(SourceCatalog.class),
-                mock(KnowledgeEnrichment.class), new Div());
-    }
+	private static AnswerCard card(boolean member) {
+		CurrentUser user = mock(CurrentUser.class);
+		when(user.canContribute(4)).thenReturn(member);
+		return AnswerCards.of(UNKNOWN, java.time.Instant.now(), java.time.ZoneId.of("Europe/Rome"), 4, user, null,
+				mock(SourceCatalog.class), mock(KnowledgeEnrichment.class), new Div());
+	}
 
-    private static Stream<Component> all(Component component) {
-        return Stream.concat(Stream.of(component), component.getChildren().flatMap(UnknownSubjectCardTest::all));
-    }
+	private static Stream<Component> all(Component component) {
+		return Stream.concat(Stream.of(component), component.getChildren().flatMap(UnknownSubjectCardTest::all));
+	}
+
 }

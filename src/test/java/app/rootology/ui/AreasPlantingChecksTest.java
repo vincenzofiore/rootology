@@ -36,93 +36,99 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * The planting dialog of #185: a crop chosen shows its category and the checks the rules give, each warning
- * with its sentence as tooltip and aria label, and nothing blocks the save.
+ * The planting dialog of #185: a crop chosen shows its category and the checks the rules
+ * give, each warning with its sentence as tooltip and aria label, and nothing blocks the
+ * save.
  */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 class AreasPlantingChecksTest {
 
-    @Autowired
-    GardenService gardens;
+	@Autowired
+	GardenService gardens;
 
-    @Autowired
-    SpaceService spaces;
+	@Autowired
+	SpaceService spaces;
 
-    @Autowired
-    CropCatalog crops;
+	@Autowired
+	CropCatalog crops;
 
-    @Autowired
-    app.rootology.garden.CropProposalService proposals;
+	@Autowired
+	app.rootology.garden.CropProposalService proposals;
 
-    @Autowired
-    GeoNames geoNames;
+	@Autowired
+	GeoNames geoNames;
 
-    @Autowired
-    WeatherService weather;
+	@Autowired
+	WeatherService weather;
 
-    @Autowired
-    ClimateCells climateCells;
+	@Autowired
+	ClimateCells climateCells;
 
-    @Autowired
-    ClimateWindows climateWindows;
+	@Autowired
+	ClimateWindows climateWindows;
 
-    @Autowired
-    java.time.Clock clock;
+	@Autowired
+	java.time.Clock clock;
 
-    @Test
-    void aChosenCropWithAnAntagonistInTheAreaShowsTheWarningWithItsAriaLabel() {
-        String login = "areas-checks-" + Long.toString(System.nanoTime(), 36);
-        spaces.signedIn(login);
-        long space = personalSpace(login);
-        long garden = gardens.saveGarden(space, login, null, "Orto", null, null, null).id();
-        long area = gardens.savePlot(space, login, garden, null, "Aiuola", PlotKind.GROUND, Soil.LOAMY, null,
-                null, DirectSun.FULL_SUN, null, null).id();
-        gardens.plant(space, login, area, "potato", PlantingMethod.SOWN, LocalDate.now(DateText.ITALY), null);
+	@Test
+	void aChosenCropWithAnAntagonistInTheAreaShowsTheWarningWithItsAriaLabel() {
+		String login = "areas-checks-" + Long.toString(System.nanoTime(), 36);
+		spaces.signedIn(login);
+		long space = personalSpace(login);
+		long garden = gardens.saveGarden(space, login, null, "Orto", null, null, null).id();
+		long area = gardens
+			.savePlot(space, login, garden, null, "Aiuola", PlotKind.GROUND, Soil.LOAMY, null, null, DirectSun.FULL_SUN,
+					null, null)
+			.id();
+		gardens.plant(space, login, area, "potato", PlantingMethod.SOWN, LocalDate.now(DateText.ITALY), null);
 
-        AreasView view = new AreasView(gardens, crops, proposals, geoNames, weather, climateCells,
-                climateWindows, new CurrentUser(spaces, login), clock);
-        view.beforeEnter(entering(space, garden));
-        PlotSummary bed = gardens.plots(space, login, garden).getFirst();
-        Dialog dialog = view.plantingDialogOf(bed);
+		AreasView view = new AreasView(gardens, crops, proposals, geoNames, weather, climateCells, climateWindows,
+				new CurrentUser(spaces, login), clock);
+		view.beforeEnter(entering(space, garden));
+		PlotSummary bed = gardens.plots(space, login, garden).getFirst();
+		Dialog dialog = view.plantingDialogOf(bed);
 
-        assertThat(all(dialog).filter(Component::isVisible)
-                .filter(c -> c.hasClassName("rootology-planting-checks")).count())
-                .as("no crop chosen yet: no checks").isZero();
+		assertThat(all(dialog).filter(Component::isVisible)
+			.filter(c -> c.hasClassName("rootology-planting-checks"))
+			.count()).as("no crop chosen yet: no checks").isZero();
 
-        @SuppressWarnings("unchecked")
-        ComboBox<Crop> crop = (ComboBox<Crop>) all(dialog).filter(ComboBox.class::isInstance)
-                .filter(box -> String.valueOf(((ComboBox<?>) box).getLabel()).contains("garden.crop"))
-                .findFirst().orElseThrow();
-        crop.setValue(crops.byId("tomato").orElseThrow());
+		@SuppressWarnings("unchecked")
+		ComboBox<Crop> crop = (ComboBox<Crop>) all(dialog).filter(ComboBox.class::isInstance)
+			.filter(box -> String.valueOf(((ComboBox<?>) box).getLabel()).contains("garden.crop"))
+			.findFirst()
+			.orElseThrow();
+		crop.setValue(crops.byId("tomato").orElseThrow());
 
-        Span warning = all(dialog).filter(Span.class::isInstance).map(Span.class::cast)
-                .filter(span -> span.hasClassName("rootology-planting-check-warning"))
-                .findFirst().orElseThrow();
-        String sentence = String.valueOf(warning.getElement().getAttribute("aria-label"));
-        assertThat(sentence).as("the warning names the antagonist").contains("garden.check.antagonist");
-        assertThat(warning.getElement().getAttribute("title")).isEqualTo(sentence);
-        assertThat(warning.getElement().getAttribute("role")).isEqualTo("img");
-        assertThat(all(dialog).filter(Component::isVisible)
-                .filter(c -> c.hasClassName("rootology-planting-category")).count())
-                .as("the crop's category is there too").isEqualTo(1);
-    }
+		Span warning = all(dialog).filter(Span.class::isInstance)
+			.map(Span.class::cast)
+			.filter(span -> span.hasClassName("rootology-planting-check-warning"))
+			.findFirst()
+			.orElseThrow();
+		String sentence = String.valueOf(warning.getElement().getAttribute("aria-label"));
+		assertThat(sentence).as("the warning names the antagonist").contains("garden.check.antagonist");
+		assertThat(warning.getElement().getAttribute("title")).isEqualTo(sentence);
+		assertThat(warning.getElement().getAttribute("role")).isEqualTo("img");
+		assertThat(all(dialog).filter(Component::isVisible)
+			.filter(c -> c.hasClassName("rootology-planting-category"))
+			.count()).as("the crop's category is there too").isEqualTo(1);
+	}
 
-    private long personalSpace(String login) {
-        return spaces.spacesOf(login).stream().filter(SpaceSummary::personal).findFirst().orElseThrow().id();
-    }
+	private long personalSpace(String login) {
+		return spaces.spacesOf(login).stream().filter(SpaceSummary::personal).findFirst().orElseThrow().id();
+	}
 
-    /** Every component under this one, the component itself first. */
-    private static Stream<Component> all(Component component) {
-        return Stream.concat(Stream.of(component), component.getChildren().flatMap(AreasPlantingChecksTest::all));
-    }
+	/** Every component under this one, the component itself first. */
+	private static Stream<Component> all(Component component) {
+		return Stream.concat(Stream.of(component), component.getChildren().flatMap(AreasPlantingChecksTest::all));
+	}
 
-    private static BeforeEnterEvent entering(long spaceId, long gardenId) {
-        BeforeEnterEvent event = mock(BeforeEnterEvent.class);
-        when(event.getRouteParameters()).thenReturn(new RouteParameters(Map.of(
-                Routed.SPACE, String.valueOf(spaceId), Routed.GARDEN, String.valueOf(gardenId))));
-        when(event.getLocation()).thenReturn(new Location(
-                "spaces/" + spaceId + "/gardens/" + gardenId + "/areas"));
-        return event;
-    }
+	private static BeforeEnterEvent entering(long spaceId, long gardenId) {
+		BeforeEnterEvent event = mock(BeforeEnterEvent.class);
+		when(event.getRouteParameters()).thenReturn(new RouteParameters(
+				Map.of(Routed.SPACE, String.valueOf(spaceId), Routed.GARDEN, String.valueOf(gardenId))));
+		when(event.getLocation()).thenReturn(new Location("spaces/" + spaceId + "/gardens/" + gardenId + "/areas"));
+		return event;
+	}
+
 }

@@ -39,6 +39,11 @@
 		<maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
 		<pmd.version>7.29.0</pmd.version>
 		<jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
+		<!-- Pleach gates (#190): versions checked and approved by the owner -->
+		<spring-javaformat.version>0.0.48</spring-javaformat.version>
+		<maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
+		<checkstyle.version>14.5.0</checkstyle.version>
+		<archunit.version>1.5.1</archunit.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -174,6 +179,12 @@
 		<dependency>
 			<groupId>org.testcontainers</groupId>
 			<artifactId>testcontainers-neo4j</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.tngtech.archunit</groupId>
+			<artifactId>archunit-junit5</artifactId>
+			<version>${archunit.version}</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
@@ -331,6 +342,40 @@
 						</configuration>
 					</execution>
 				</executions>
+			</plugin>
+			<!-- Pleach gates (#190), not yet bound to a phase: format and static analysis. -->
+			<plugin>
+				<groupId>io.spring.javaformat</groupId>
+				<artifactId>spring-javaformat-maven-plugin</artifactId>
+				<version>${spring-javaformat.version}</version>
+				<configuration>
+					<!-- The quality suite's ground truth stays exactly as recorded (CLAUDE.md) -->
+					<excludes>
+						<exclude>**/ontology/OntologyDefinition.java</exclude>
+						<exclude>**/experiments/ExperimentCase.java</exclude>
+						<exclude>**/experiments/ExperimentRecordingTest.java</exclude>
+					</excludes>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-checkstyle-plugin</artifactId>
+				<version>${maven-checkstyle-plugin.version}</version>
+				<dependencies>
+					<!-- The plugin defaults to Checkstyle 9.3, far older than our Java 25 code -->
+					<dependency>
+						<groupId>com.puppycrawl.tools</groupId>
+						<artifactId>checkstyle</artifactId>
+						<version>${checkstyle.version}</version>
+					</dependency>
+				</dependencies>
+				<configuration>
+					<configLocation>google_checks.xml</configLocation>
+					<outputFileFormat>sarif</outputFileFormat>
+					<consoleOutput>false</consoleOutput>
+					<failOnViolation>false</failOnViolation>
+					<violationSeverity>warning</violationSeverity>
+				</configuration>
 			</plugin>
 			<plugin>
 				<groupId>org.jacoco</groupId>

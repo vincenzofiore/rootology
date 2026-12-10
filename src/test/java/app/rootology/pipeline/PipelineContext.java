@@ -16,31 +16,40 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 /**
- * One Spring context for the pipeline tests (#174): the same properties and doubles in every subclass, so
- * the context cache starts it once. Spies answer as the real beans until a test stubs them with
- * {@code doReturn}.
+ * One Spring context for the pipeline tests (#174): the same properties and doubles in
+ * every subclass, so the context cache starts it once. Spies answer as the real beans
+ * until a test stubs them with {@code doReturn}.
  */
 @Import(TestcontainersConfiguration.class)
-@TestPropertySource(properties = {"rootology.jev.api-key=", "rootology.notifications.group-window=PT0S"})
+@TestPropertySource(properties = { "rootology.jev.api-key=", "rootology.notifications.group-window=PT0S" })
 abstract class PipelineContext extends EmbabelMockitoIntegrationTest {
 
-    /** Never the real service in tests: by default it has no forecast, as when MET Norway is down. */
-    @MockitoBean
-    WeatherService weatherService;
+	/**
+	 * Never the real service in tests: by default it has no forecast, as when MET Norway
+	 * is down.
+	 */
+	@MockitoBean
+	WeatherService weatherService;
 
-    /** Without a key the real filter passes every question; a test stubs what Jev would answer. */
-    @MockitoSpyBean
-    DomainFilter domainFilter;
+	/**
+	 * Without a key the real filter passes every question; a test stubs what Jev would
+	 * answer.
+	 */
+	@MockitoSpyBean
+	DomainFilter domainFilter;
 
-    @MockitoSpyBean
-    DecisionLayer decisionLayer;
+	@MockitoSpyBean
+	DecisionLayer decisionLayer;
 
-    /** A fixed day in November: answers that depend on the month stay the same any day. */
-    @TestBean
-    Clock clock;
+	/**
+	 * A fixed day in November: answers that depend on the month stay the same any day.
+	 */
+	@TestBean
+	Clock clock;
 
-    static Clock clock() {
-        ZoneId italy = ZoneId.of("Europe/Rome");
-        return Clock.fixed(LocalDate.of(2026, 11, 15).atTime(10, 0).atZone(italy).toInstant(), italy);
-    }
+	static Clock clock() {
+		ZoneId italy = ZoneId.of("Europe/Rome");
+		return Clock.fixed(LocalDate.of(2026, 11, 15).atTime(10, 0).atZone(italy).toInstant(), italy);
+	}
+
 }

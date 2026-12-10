@@ -1,7 +1,7 @@
 package app.rootology.ontology;
 
 public enum SoilType {
-    SANDY,
-    CLAY,
-    LOAMY;
+
+	SANDY, CLAY, LOAMY;
+
 }

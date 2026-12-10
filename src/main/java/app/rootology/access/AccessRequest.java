@@ -12,93 +12,100 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * One request for an invitation (#65), made by an identity (provider and stable id) that is not admitted yet.
- * The login is the one the app gave them, and never changes here: it is only shown to the admins.
+ * One request for an invitation (#65), made by an identity (provider and stable id) that
+ * is not admitted yet. The login is the one the app gave them, and never changes here: it
+ * is only shown to the admins.
  */
 @Entity
 @Table(name = "access_request")
 class AccessRequest {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
 
-    @Enumerated(EnumType.STRING)
-    private IdentityProvider provider;
+	@Enumerated(EnumType.STRING)
+	private IdentityProvider provider;
 
-    private String subject;
-    private String login;
-    private String email;
-    private String motivation;
+	private String subject;
 
-    @Enumerated(EnumType.STRING)
-    private AccessRequestStatus status;
+	private String login;
 
-    private Instant createdAt;
-    private String decidedBy;
-    private Instant decidedAt;
+	private String email;
 
-    protected AccessRequest() {
-    }
+	private String motivation;
 
-    AccessRequest(IdentityProvider provider, String subject, String login, String email, String motivation,
-                  Instant createdAt) {
-        this.provider = provider;
-        this.subject = subject;
-        this.login = login;
-        this.email = email;
-        this.motivation = motivation;
-        this.status = AccessRequestStatus.PENDING;
-        this.createdAt = createdAt;
-    }
+	@Enumerated(EnumType.STRING)
+	private AccessRequestStatus status;
 
-    /** Decided once: a request already decided is never decided again. */
-    void decide(AccessRequestStatus decision, String admin, Instant at) {
-        if (status != AccessRequestStatus.PENDING || decision == AccessRequestStatus.PENDING) {
-            throw new IllegalStateException("This request has already been decided");
-        }
-        this.status = decision;
-        this.decidedBy = admin;
-        this.decidedAt = at;
-    }
+	private Instant createdAt;
 
-    AccessRequestView view() {
-        return new AccessRequestView(id, provider, login, email, motivation, status, createdAt, decidedBy, decidedAt);
-    }
+	private String decidedBy;
 
-    long getId() {
-        return id;
-    }
+	private Instant decidedAt;
 
-    IdentityProvider getProvider() {
-        return provider;
-    }
+	protected AccessRequest() {
+	}
 
-    String getSubject() {
-        return subject;
-    }
+	AccessRequest(IdentityProvider provider, String subject, String login, String email, String motivation,
+			Instant createdAt) {
+		this.provider = provider;
+		this.subject = subject;
+		this.login = login;
+		this.email = email;
+		this.motivation = motivation;
+		this.status = AccessRequestStatus.PENDING;
+		this.createdAt = createdAt;
+	}
 
-    String getLogin() {
-        return login;
-    }
+	/** Decided once: a request already decided is never decided again. */
+	void decide(AccessRequestStatus decision, String admin, Instant at) {
+		if (status != AccessRequestStatus.PENDING || decision == AccessRequestStatus.PENDING) {
+			throw new IllegalStateException("This request has already been decided");
+		}
+		this.status = decision;
+		this.decidedBy = admin;
+		this.decidedAt = at;
+	}
 
-    String getEmail() {
-        return email;
-    }
+	AccessRequestView view() {
+		return new AccessRequestView(id, provider, login, email, motivation, status, createdAt, decidedBy, decidedAt);
+	}
 
-    String getMotivation() {
-        return motivation;
-    }
+	long getId() {
+		return id;
+	}
 
-    AccessRequestStatus getStatus() {
-        return status;
-    }
+	IdentityProvider getProvider() {
+		return provider;
+	}
 
-    Instant getCreatedAt() {
-        return createdAt;
-    }
+	String getSubject() {
+		return subject;
+	}
 
-    Instant getDecidedAt() {
-        return decidedAt;
-    }
+	String getLogin() {
+		return login;
+	}
+
+	String getEmail() {
+		return email;
+	}
+
+	String getMotivation() {
+		return motivation;
+	}
+
+	AccessRequestStatus getStatus() {
+		return status;
+	}
+
+	Instant getCreatedAt() {
+		return createdAt;
+	}
+
+	Instant getDecidedAt() {
+		return decidedAt;
+	}
+
 }

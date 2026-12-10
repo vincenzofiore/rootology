@@ -13,28 +13,31 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The old waiting questions page (#86, #109), kept for its links (notifications, bookmarks): the waiting
- * questions are now on Questions (#132), so it forwards there with the waiting ones open and filtered.
+ * The old waiting questions page (#86, #109), kept for its links (notifications,
+ * bookmarks): the waiting questions are now on Questions (#132), so it forwards there
+ * with the waiting ones open and filtered.
  */
 @Route(value = "spaces/:spaceId/gardens/:gardenId/escalations", layout = MainLayout.class)
 @RouteAlias(value = "spaces/:spaceId/escalations", layout = MainLayout.class)
 @PermitAll
 public class EscalationView extends Div implements BeforeEnterObserver {
 
-    private final GardenService gardens;
-    private final CurrentUser currentUser;
+	private final GardenService gardens;
 
-    public EscalationView(GardenService gardens, CurrentUser currentUser) {
-        this.gardens = gardens;
-        this.currentUser = currentUser;
-    }
+	private final CurrentUser currentUser;
 
-    /** A space or garden the person cannot see is not found, as on every page (#56). */
-    @Override
-    public void beforeEnter(BeforeEnterEvent event) {
-        Optional<Routed.Where> where = Routed.garden(event, currentUser, gardens);
-        where.ifPresent(w -> event.forwardTo(
-                HistoryView.target(String.valueOf(w.spaceId()), w.gardenId() > 0 ? String.valueOf(w.gardenId()) : ""),
-                QueryParameters.simple(Map.of(AskView.WAITING, ""))));
-    }
+	public EscalationView(GardenService gardens, CurrentUser currentUser) {
+		this.gardens = gardens;
+		this.currentUser = currentUser;
+	}
+
+	/** A space or garden the person cannot see is not found, as on every page (#56). */
+	@Override
+	public void beforeEnter(BeforeEnterEvent event) {
+		Optional<Routed.Where> where = Routed.garden(event, currentUser, gardens);
+		where.ifPresent(w -> event.forwardTo(
+				HistoryView.target(String.valueOf(w.spaceId()), w.gardenId() > 0 ? String.valueOf(w.gardenId()) : ""),
+				QueryParameters.simple(Map.of(AskView.WAITING, ""))));
+	}
+
 }

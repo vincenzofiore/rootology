@@ -7,22 +7,24 @@ import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 
 /**
- * Where a person lands after signing in (#56): the current space's gardens, also with one garden (#132), so
- * the app always starts from the same place; choosing a garden opens its home.
+ * Where a person lands after signing in (#56): the current space's gardens, also with one
+ * garden (#132), so the app always starts from the same place; choosing a garden opens
+ * its home.
  */
 @Route(value = "", layout = MainLayout.class)
 @PermitAll
 public class StartView extends VerticalLayout implements BeforeEnterObserver {
 
-    private final CurrentUser currentUser;
+	private final CurrentUser currentUser;
 
-    public StartView(CurrentUser currentUser) {
-        this.currentUser = currentUser;
-    }
+	public StartView(CurrentUser currentUser) {
+		this.currentUser = currentUser;
+	}
 
-    @Override
-    public void beforeEnter(BeforeEnterEvent event) {
-        long spaceId = currentUser.space().id();
-        event.forwardTo("/spaces/" + spaceId + "/gardens");
-    }
+	@Override
+	public void beforeEnter(BeforeEnterEvent event) {
+		long spaceId = currentUser.space().id();
+		event.forwardTo("/spaces/" + spaceId + "/gardens");
+	}
+
 }

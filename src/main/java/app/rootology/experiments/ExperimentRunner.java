@@ -11,79 +11,84 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Runs the Jena side of each experiment question automatically.
- * The LLM side is supplied manually (see recordLlmAnswer), since it comes
- * from a real conversation with Claude Code / Copilot using the skill file.
+ * Runs the Jena side of each experiment question automatically. The LLM side is supplied
+ * manually (see recordLlmAnswer), since it comes from a real conversation with Claude
+ * Code / Copilot using the skill file.
  */
 @Component
 public class ExperimentRunner {
 
-    private final CompanionQuery companionQuery;
-    private final PestQuery pestQuery;
-    private final ChainedRelationQuery chainedRelationQuery;
-    private final FactPresenceQuery factPresenceQuery;
-    private final List<ExperimentResult> results = new ArrayList<>();
+	private final CompanionQuery companionQuery;
 
-    public ExperimentRunner(CompanionQuery companionQuery, PestQuery pestQuery, ChainedRelationQuery chainedRelationQuery, FactPresenceQuery factPresenceQuery) {
-        this.companionQuery = companionQuery;
-        this.pestQuery = pestQuery;
-        this.chainedRelationQuery = chainedRelationQuery;
-        this.factPresenceQuery = factPresenceQuery;
-    }
+	private final PestQuery pestQuery;
 
-    /** Case 1: simple direct relation (one hop). */
-    public List<String> jenaCompanionsOf(String plantName) {
-        return companionQuery.findCompanionsOf(plantName);
-    }
+	private final ChainedRelationQuery chainedRelationQuery;
 
-    /** Case 2: two-step filter (active pests minus repelled pests). */
-    public List<String> jenaRelevantPests(String plantName, String seasonName) {
-        return pestQuery.findRelevantPests(plantName, seasonName);
-    }
+	private final FactPresenceQuery factPresenceQuery;
 
-    /** Case hard-1: three-hop chained relation through a shared repelled pest. */
-    public List<String> jenaChainedCompanions(String referencePlantName) {
-        return chainedRelationQuery.findCompanionsOfPlantsSharingRepelledPest(referencePlantName);
-    }
+	private final List<ExperimentResult> results = new ArrayList<>();
 
-    /** Case hard-2: explicit check for a possibly-missing fact (no guessing). */
-    public Optional<List<String>> jenaDeclaredSeasonsOf(String pestName) {
-        return factPresenceQuery.activeSeasonsOf(pestName);
-    }
+	public ExperimentRunner(CompanionQuery companionQuery, PestQuery pestQuery,
+			ChainedRelationQuery chainedRelationQuery, FactPresenceQuery factPresenceQuery) {
+		this.companionQuery = companionQuery;
+		this.pestQuery = pestQuery;
+		this.chainedRelationQuery = chainedRelationQuery;
+		this.factPresenceQuery = factPresenceQuery;
+	}
 
-    /** The arbiter's answer for an experiment case; a missing fact (hard-2) is an empty list. */
-    public List<String> jenaAnswer(ExperimentCase experimentCase) {
-        return switch (experimentCase) {
-            case EASY_1 -> jenaCompanionsOf("Tomato");
-            case EASY_2 -> jenaRelevantPests("Basil", "SUMMER");
-            case HARD_1 -> jenaChainedCompanions("Tomato");
-            case HARD_2 -> jenaDeclaredSeasonsOf("Mosquito").orElse(List.of());
-            case HARD_3 -> jenaCompanionsOf("Lavender");
-        };
-    }
+	/** Case 1: simple direct relation (one hop). */
+	public List<String> jenaCompanionsOf(String plantName) {
+		return companionQuery.findCompanionsOf(plantName);
+	}
 
-    /** Records a comparison with only the "with skill" LLM arm. */
-    public ExperimentResult recordLlmAnswer(String questionId, String question,
-                                            List<String> jenaAnswer, List<String> llmAnswer,
-                                            String notes) {
-        ExperimentResult result = ExperimentResult.of(questionId, question, jenaAnswer, llmAnswer, notes);
-        results.add(result);
-        return result;
-    }
+	/** Case 2: two-step filter (active pests minus repelled pests). */
+	public List<String> jenaRelevantPests(String plantName, String seasonName) {
+		return pestQuery.findRelevantPests(plantName, seasonName);
+	}
 
-    /** Records a comparison including a "without skill" baseline for contrast. */
-    public ExperimentResult recordLlmAnswerWithBaseline(String questionId, String question,
-                                                        List<String> jenaAnswer,
-                                                        List<String> llmWithSkillAnswer,
-                                                        List<String> llmWithoutSkillAnswer,
-                                                        String notes) {
-        ExperimentResult result = ExperimentResult.withBaseline(questionId, question, jenaAnswer,
-                llmWithSkillAnswer, llmWithoutSkillAnswer, notes);
-        results.add(result);
-        return result;
-    }
+	/** Case hard-1: three-hop chained relation through a shared repelled pest. */
+	public List<String> jenaChainedCompanions(String referencePlantName) {
+		return chainedRelationQuery.findCompanionsOfPlantsSharingRepelledPest(referencePlantName);
+	}
 
-    public List<ExperimentResult> allResults() {
-        return List.copyOf(results);
-    }
+	/** Case hard-2: explicit check for a possibly-missing fact (no guessing). */
+	public Optional<List<String>> jenaDeclaredSeasonsOf(String pestName) {
+		return factPresenceQuery.activeSeasonsOf(pestName);
+	}
+
+	/**
+	 * The arbiter's answer for an experiment case; a missing fact (hard-2) is an empty
+	 * list.
+	 */
+	public List<String> jenaAnswer(ExperimentCase experimentCase) {
+		return switch (experimentCase) {
+			case EASY_1 -> jenaCompanionsOf("Tomato");
+			case EASY_2 -> jenaRelevantPests("Basil", "SUMMER");
+			case HARD_1 -> jenaChainedCompanions("Tomato");
+			case HARD_2 -> jenaDeclaredSeasonsOf("Mosquito").orElse(List.of());
+			case HARD_3 -> jenaCompanionsOf("Lavender");
+		};
+	}
+
+	/** Records a comparison with only the "with skill" LLM arm. */
+	public ExperimentResult recordLlmAnswer(String questionId, String question, List<String> jenaAnswer,
+			List<String> llmAnswer, String notes) {
+		ExperimentResult result = ExperimentResult.of(questionId, question, jenaAnswer, llmAnswer, notes);
+		results.add(result);
+		return result;
+	}
+
+	/** Records a comparison including a "without skill" baseline for contrast. */
+	public ExperimentResult recordLlmAnswerWithBaseline(String questionId, String question, List<String> jenaAnswer,
+			List<String> llmWithSkillAnswer, List<String> llmWithoutSkillAnswer, String notes) {
+		ExperimentResult result = ExperimentResult.withBaseline(questionId, question, jenaAnswer, llmWithSkillAnswer,
+				llmWithoutSkillAnswer, notes);
+		results.add(result);
+		return result;
+	}
+
+	public List<ExperimentResult> allResults() {
+		return List.copyOf(results);
+	}
+
 }

@@ -6,5 +6,6 @@ import java.util.List;
 
 interface PlotRepository extends JpaRepository<Plot, Long> {
 
-    List<Plot> findByGardenIdOrderByName(Long gardenId);
+	List<Plot> findByGardenIdOrderByName(Long gardenId);
+
 }

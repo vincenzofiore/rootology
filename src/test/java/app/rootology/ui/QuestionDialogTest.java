@@ -33,106 +33,114 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * A question of the garden home answered in its dialog (#178): the answer, an off-topic refusal with "Ask anyway",
- * the choice of a place, the daily limit, and where "Go to questions" leads. The pipeline is a stub and the
- * question runs on the calling thread.
+ * A question of the garden home answered in its dialog (#178): the answer, an off-topic
+ * refusal with "Ask anyway", the choice of a place, the daily limit, and where "Go to
+ * questions" leads. The pipeline is a stub and the question runs on the calling thread.
  */
 class QuestionDialogTest {
 
-    private static final String ASKED = "Quando semino l’aglio?";
+	private static final String ASKED = "Quando semino l’aglio?";
 
-    private final GardenPipeline pipeline = mock(GardenPipeline.class);
-    private final CurrentUser user = mock(CurrentUser.class);
+	private final GardenPipeline pipeline = mock(GardenPipeline.class);
 
-    @Test
-    void anAnswerShowsUnderTheQuestionAndGoToQuestionsOpensThatRun() {
-        when(pipeline.askKnowledgeBase(any(), any(), eq(false))).thenReturn(answered());
+	private final CurrentUser user = mock(CurrentUser.class);
 
-        QuestionDialog dialog = dialog();
+	@Test
+	void anAnswerShowsUnderTheQuestionAndGoToQuestionsOpensThatRun() {
+		when(pipeline.askKnowledgeBase(any(), any(), eq(false))).thenReturn(answered());
 
-        assertThat(all(dialog.body()).filter(H4.class::isInstance).map(h -> ((H4) h).getText()))
-                .as("the question stays above its answer").containsExactly(ASKED);
-        assertThat(all(dialog.body())).anyMatch(AnswerCard.class::isInstance);
-        assertThat(dialog.questionsQuery()).isEqualTo(Map.of(AskView.RUN, "p-9"));
-    }
+		QuestionDialog dialog = dialog();
 
-    @Test
-    void anOffTopicQuestionIsRefusedAndAskAnywayRunsItAgainPastTheFilter() {
-        when(pipeline.askKnowledgeBase(any(), any(), eq(false)))
-                .thenReturn(new GardenPipeline.Run(null, null, null, true, null, null, null));
-        when(pipeline.askKnowledgeBase(any(), any(), eq(true))).thenReturn(answered());
+		assertThat(all(dialog.body()).filter(H4.class::isInstance).map(h -> ((H4) h).getText()))
+			.as("the question stays above its answer")
+			.containsExactly(ASKED);
+		assertThat(all(dialog.body())).anyMatch(AnswerCard.class::isInstance);
+		assertThat(dialog.questionsQuery()).isEqualTo(Map.of(AskView.RUN, "p-9"));
+	}
 
-        QuestionDialog dialog = dialog();
-        Button anyway = all(dialog.body()).filter(Button.class::isInstance).map(Button.class::cast)
-                .filter(button -> "!{ask.offdomain.anyway}!".equals(button.getText())).findFirst().orElseThrow();
-        anyway.click();
+	@Test
+	void anOffTopicQuestionIsRefusedAndAskAnywayRunsItAgainPastTheFilter() {
+		when(pipeline.askKnowledgeBase(any(), any(), eq(false)))
+			.thenReturn(new GardenPipeline.Run(null, null, null, true, null, null, null));
+		when(pipeline.askKnowledgeBase(any(), any(), eq(true))).thenReturn(answered());
 
-        verify(pipeline).askKnowledgeBase(any(), any(), eq(true));
-        assertThat(all(dialog.body())).anyMatch(AnswerCard.class::isInstance);
-    }
+		QuestionDialog dialog = dialog();
+		Button anyway = all(dialog.body()).filter(Button.class::isInstance)
+			.map(Button.class::cast)
+			.filter(button -> "!{ask.offdomain.anyway}!".equals(button.getText()))
+			.findFirst()
+			.orElseThrow();
+		anyway.click();
 
-    @Test
-    void aQuestionThatNeedsAPlaceShowsTheChoiceInTheDialog() {
-        Choice.Place torino = new Choice.Place("Torino", "Piemonte", "IT", "Italia", new BigDecimal("45.07"),
-                new BigDecimal("7.69"), 239);
-        when(pipeline.askKnowledgeBase(any(), any(), eq(false))).thenReturn(new GardenPipeline.Run(null, null,
-                new Intent(QueryKind.SOWING_TIME, "garlic", null, "it"), false,
-                new Choice(Choice.Kind.PLACE, Choice.Why.MISSING, List.of(torino), List.of()), "p-1", null));
+		verify(pipeline).askKnowledgeBase(any(), any(), eq(true));
+		assertThat(all(dialog.body())).anyMatch(AnswerCard.class::isInstance);
+	}
 
-        QuestionDialog dialog = dialog();
+	@Test
+	void aQuestionThatNeedsAPlaceShowsTheChoiceInTheDialog() {
+		Choice.Place torino = new Choice.Place("Torino", "Piemonte", "IT", "Italia", new BigDecimal("45.07"),
+				new BigDecimal("7.69"), 239);
+		when(pipeline.askKnowledgeBase(any(), any(), eq(false)))
+			.thenReturn(new GardenPipeline.Run(null, null, new Intent(QueryKind.SOWING_TIME, "garlic", null, "it"),
+					false, new Choice(Choice.Kind.PLACE, Choice.Why.MISSING, List.of(torino), List.of()), "p-1", null));
 
-        ChoiceCard choice = all(dialog.body()).filter(ChoiceCard.class::isInstance).map(ChoiceCard.class::cast)
-                .findFirst().orElseThrow();
-        assertThat(choice.showing()).isTrue();
-        assertThat(choice.chips()).extracting(Button::getText).contains("Torino, Piemonte");
-        assertThat(dialog.questionsQuery()).as("nothing answered yet: the history")
-                .isEqualTo(Map.of(AskView.HISTORY, ""));
-    }
+		QuestionDialog dialog = dialog();
 
-    @Test
-    void aQuestionOfTheGardensOverviewIsAnsweredAtTheSpaceLevel() {
-        when(user.canContribute(1)).thenReturn(true);
-        when(user.runContext(1, 0)).thenReturn(new RunContext(1, 0, "ada"));
-        when(pipeline.askKnowledgeBase(any(), eq(new RunContext(1, 0, "ada")), eq(false))).thenReturn(answered());
+		ChoiceCard choice = all(dialog.body()).filter(ChoiceCard.class::isInstance)
+			.map(ChoiceCard.class::cast)
+			.findFirst()
+			.orElseThrow();
+		assertThat(choice.showing()).isTrue();
+		assertThat(choice.chips()).extracting(Button::getText).contains("Torino, Piemonte");
+		assertThat(dialog.questionsQuery()).as("nothing answered yet: the history")
+			.isEqualTo(Map.of(AskView.HISTORY, ""));
+	}
 
-        QuestionDialog dialog = dialogs().ask(1, 0, null, ASKED);
+	@Test
+	void aQuestionOfTheGardensOverviewIsAnsweredAtTheSpaceLevel() {
+		when(user.canContribute(1)).thenReturn(true);
+		when(user.runContext(1, 0)).thenReturn(new RunContext(1, 0, "ada"));
+		when(pipeline.askKnowledgeBase(any(), eq(new RunContext(1, 0, "ada")), eq(false))).thenReturn(answered());
 
-        assertThat(all(dialog.body())).anyMatch(AnswerCard.class::isInstance);
-        assertThat(dialog.questionsQuery()).isEqualTo(Map.of(AskView.RUN, "p-9"));
-    }
+		QuestionDialog dialog = dialogs().ask(1, 0, null, ASKED);
 
-    @Test
-    void theDailyLimitIsSaidInTheDialog() {
-        when(pipeline.askKnowledgeBase(any(), any(), eq(false))).thenThrow(new UsageLimitException("limit", 20));
+		assertThat(all(dialog.body())).anyMatch(AnswerCard.class::isInstance);
+		assertThat(dialog.questionsQuery()).isEqualTo(Map.of(AskView.RUN, "p-9"));
+	}
 
-        QuestionDialog dialog = dialog();
+	@Test
+	void theDailyLimitIsSaidInTheDialog() {
+		when(pipeline.askKnowledgeBase(any(), any(), eq(false))).thenThrow(new UsageLimitException("limit", 20));
 
-        assertThat(all(dialog.body()).filter(Paragraph.class::isInstance).map(p -> ((Paragraph) p).getText()))
-                .containsExactly("!{ask.limit}!");
-    }
+		QuestionDialog dialog = dialog();
 
-    private QuestionDialog dialog() {
-        when(user.canContribute(1)).thenReturn(true);
-        when(user.runContext(1, 2)).thenReturn(new RunContext(1, 2, "ada"));
-        when(user.login()).thenReturn("ada");
-        return dialogs().ask(1, 2, "Orto", ASKED);
-    }
+		assertThat(all(dialog.body()).filter(Paragraph.class::isInstance).map(p -> ((Paragraph) p).getText()))
+			.containsExactly("!{ask.limit}!");
+	}
 
-    private QuestionDialogs dialogs() {
-        GeoNames noSearch = mock(GeoNames.class);
-        return new QuestionDialogs(pipeline, mock(SourceCatalog.class),
-                mock(KnowledgeEnrichment.class), user, mock(CropCatalog.class), mock(KnowledgeGraph.class),
-                mock(GardenService.class), noSearch, mock(ClimateCells.class), Runnable::run, java.time.Clock.systemUTC());
-    }
+	private QuestionDialog dialog() {
+		when(user.canContribute(1)).thenReturn(true);
+		when(user.runContext(1, 2)).thenReturn(new RunContext(1, 2, "ada"));
+		when(user.login()).thenReturn("ada");
+		return dialogs().ask(1, 2, "Orto", ASKED);
+	}
 
-    private static GardenPipeline.Run answered() {
-        PipelineAnswer answer = new PipelineAnswer("ask", List.of("Aglio"), 0.8, false, false, null,
-                "Seminare l’aglio.", List.of(), List.of(), null);
-        return new GardenPipeline.Run(answer, null, new Intent(QueryKind.SOWING_TIME, "garlic", null, "it"), false,
-                null, "p-9", null);
-    }
+	private QuestionDialogs dialogs() {
+		GeoNames noSearch = mock(GeoNames.class);
+		return new QuestionDialogs(pipeline, mock(SourceCatalog.class), mock(KnowledgeEnrichment.class), user,
+				mock(CropCatalog.class), mock(KnowledgeGraph.class), mock(GardenService.class), noSearch,
+				mock(ClimateCells.class), Runnable::run, java.time.Clock.systemUTC());
+	}
 
-    private static Stream<Component> all(Component component) {
-        return Stream.concat(Stream.of(component), component.getChildren().flatMap(QuestionDialogTest::all));
-    }
+	private static GardenPipeline.Run answered() {
+		PipelineAnswer answer = new PipelineAnswer("ask", List.of("Aglio"), 0.8, false, false, null,
+				"Seminare l’aglio.", List.of(), List.of(), null);
+		return new GardenPipeline.Run(answer, null, new Intent(QueryKind.SOWING_TIME, "garlic", null, "it"), false,
+				null, "p-9", null);
+	}
+
+	private static Stream<Component> all(Component component) {
+		return Stream.concat(Stream.of(component), component.getChildren().flatMap(QuestionDialogTest::all));
+	}
+
 }

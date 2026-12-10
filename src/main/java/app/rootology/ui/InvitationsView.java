@@ -7,15 +7,16 @@ import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 
 /**
- * The invitations page before #105: invitations are now a section of the members page, with "Invite" as its
- * main action. Old links forward there; nothing renders.
+ * The invitations page before #105: invitations are now a section of the members page,
+ * with "Invite" as its main action. Old links forward there; nothing renders.
  */
 @Route(value = "spaces/:spaceId/invitations", layout = MainLayout.class)
 @PermitAll
 public class InvitationsView extends VerticalLayout implements BeforeEnterObserver {
 
-    @Override
-    public void beforeEnter(BeforeEnterEvent event) {
-        event.forwardTo("/spaces/" + event.getRouteParameters().get(Routed.SPACE).orElse("") + "/members");
-    }
+	@Override
+	public void beforeEnter(BeforeEnterEvent event) {
+		event.forwardTo("/spaces/" + event.getRouteParameters().get(Routed.SPACE).orElse("") + "/members");
+	}
+
 }

@@ -40,10 +40,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
- * Diagnostic for #35, run by hand: ./mvnw test -Plive -Dtest=JevJudgmentsRecordingTest. For each golden
- * question, gathers the facts exactly as the pipeline does (same fixtures and "today") and records Jev's raw
- * judgments: the answerable probability and every candidate's probability, with the facts it saw. No Claude
- * call: the expected intent is used. Recorded next to the live runs.
+ * Diagnostic for #35, run by hand: ./mvnw test -Plive -Dtest=JevJudgmentsRecordingTest.
+ * For each golden question, gathers the facts exactly as the pipeline does (same fixtures
+ * and "today") and records Jev's raw judgments: the answerable probability and every
+ * candidate's probability, with the facts it saw. No Claude call: the expected intent is
+ * used. Recorded next to the live runs.
  */
 @Tag("live-api")
 @Import(TestcontainersConfiguration.class)
@@ -51,72 +52,79 @@ import static org.mockito.Mockito.when;
 @EnabledIfEnvironmentVariable(named = "ROOTOLOGY_TYPESAFE_API_KEY", matches = ".+")
 class JevJudgmentsRecordingTest {
 
-    static final GoldenQuestions GOLDEN = GoldenQuestions.load();
+	static final GoldenQuestions GOLDEN = GoldenQuestions.load();
 
-    @TestBean
-    Clock clock;
+	@TestBean
+	Clock clock;
 
-    static Clock clock() {
-        return GoldenFixtures.clock(GOLDEN);
-    }
+	static Clock clock() {
+		return GoldenFixtures.clock(GOLDEN);
+	}
 
-    @MockitoBean
-    WeatherService weather;
+	@MockitoBean
+	WeatherService weather;
 
-    /** The fixed places of the suite (#107): GeoNames is never called here either. */
-    @MockitoBean
-    app.rootology.geocoding.GeoNames geoNames;
+	/** The fixed places of the suite (#107): GeoNames is never called here either. */
+	@MockitoBean
+	app.rootology.geocoding.GeoNames geoNames;
 
-    @Autowired
-    app.rootology.facts.ClimateCells cells;
+	@Autowired
+	app.rootology.facts.ClimateCells cells;
 
-    @Autowired
-    GardenPipelineAgent agent;
+	@Autowired
+	GardenPipelineAgent agent;
 
-    @Autowired
-    DecisionLayer decisionLayer;
+	@Autowired
+	DecisionLayer decisionLayer;
 
-    @Autowired
-    SpaceService spaces;
+	@Autowired
+	SpaceService spaces;
 
-    @Autowired
-    GardenService gardens;
+	@Autowired
+	GardenService gardens;
 
-    @Autowired
-    KnowledgeContributions contributions;
+	@Autowired
+	KnowledgeContributions contributions;
 
-    record Judged(String id, String intent, int facts, List<String> factLines, double answerable,
-                  Map<String, Double> candidates, String decision) {
-    }
+	record Judged(String id, String intent, int facts, List<String> factLines, double answerable,
+			Map<String, Double> candidates, String decision) {
+	}
 
-    @Test
-    void recordJudgments() throws Exception {
-        JevDecisionLayer jev = (JevDecisionLayer) decisionLayer;
-        Instant startedAt = Instant.now();
-        GoldenFixtures fixtures = new GoldenFixtures(spaces, gardens, contributions, cells);
-        fixtures.stubPlaces(geoNames);
-        List<Judged> judged = new ArrayList<>();
-        for (GoldenQuestions.Case c : GOLDEN.cases()) {
-            if (c.intent().kind() == app.rootology.decision.QueryKind.OTHER) {
-                continue; // never sent to Jev
-            }
-            RunContext run = fixtures.space("judge-" + startedAt.toEpochMilli(), c);
-            when(weather.around(any(), any(), any())).thenReturn(GoldenFixtures.forecast(c.weather(), clock()));
-            var context = agent.resolveContext(c.intent(), run, app.rootology.pipeline.QuestionContext.Pinned.NONE);
-            Intent intent = context.intent();
-            GraphFacts facts = agent.gatherFacts(context, NoiseProfile.NONE, FactScope.KNOWLEDGE_BASE, run);
-            JevDecisionLayer.Judgments j = jev.judge(intent, facts);
-            judged.add(new Judged(c.id(), intent.toString(), facts.readings().size(),
-                    facts.readings().stream().map(r -> r.fact().subject() + " " + r.fact().predicate() + " "
-                            + r.fact().object() + " [" + r.source() + "]").toList(),
-                    j.answerable(), new LinkedHashMap<>(j.candidates()),
-                    JevDecisionLayer.decide(j, JevDecisionLayer.MIN_CONFIDENCE).toString()));
-        }
-        Path file = GoldenLiveRecordingTest.RUNS.resolve("jev-judgments-" + DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HHmmss")
-                .withZone(ZoneOffset.UTC).format(startedAt) + ".json");
-        Files.createDirectories(GoldenLiveRecordingTest.RUNS);
-        JsonMapper.builder().build().writerWithDefaultPrettyPrinter().writeValue(file.toFile(),
-                Map.of("startedAt", startedAt.toString(), "judgments", judged));
-        System.out.println("Jev judgments: " + judged.size() + " -> " + file);
-    }
+	@Test
+	void recordJudgments() throws Exception {
+		JevDecisionLayer jev = (JevDecisionLayer) decisionLayer;
+		Instant startedAt = Instant.now();
+		GoldenFixtures fixtures = new GoldenFixtures(spaces, gardens, contributions, cells);
+		fixtures.stubPlaces(geoNames);
+		List<Judged> judged = new ArrayList<>();
+		for (GoldenQuestions.Case c : GOLDEN.cases()) {
+			if (c.intent().kind() == app.rootology.decision.QueryKind.OTHER) {
+				continue; // never sent to Jev
+			}
+			RunContext run = fixtures.space("judge-" + startedAt.toEpochMilli(), c);
+			when(weather.around(any(), any(), any())).thenReturn(GoldenFixtures.forecast(c.weather(), clock()));
+			var context = agent.resolveContext(c.intent(), run, app.rootology.pipeline.QuestionContext.Pinned.NONE);
+			Intent intent = context.intent();
+			GraphFacts facts = agent.gatherFacts(context, NoiseProfile.NONE, FactScope.KNOWLEDGE_BASE, run);
+			JevDecisionLayer.Judgments j = jev.judge(intent, facts);
+			judged.add(new Judged(c.id(), intent.toString(), facts.readings().size(),
+					facts.readings()
+						.stream()
+						.map(r -> r.fact().subject() + " " + r.fact().predicate() + " " + r.fact().object() + " ["
+								+ r.source() + "]")
+						.toList(),
+					j.answerable(), new LinkedHashMap<>(j.candidates()),
+					JevDecisionLayer.decide(j, JevDecisionLayer.MIN_CONFIDENCE).toString()));
+		}
+		Path file = GoldenLiveRecordingTest.RUNS.resolve("jev-judgments-"
+				+ DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HHmmss").withZone(ZoneOffset.UTC).format(startedAt)
+				+ ".json");
+		Files.createDirectories(GoldenLiveRecordingTest.RUNS);
+		JsonMapper.builder()
+			.build()
+			.writerWithDefaultPrettyPrinter()
+			.writeValue(file.toFile(), Map.of("startedAt", startedAt.toString(), "judgments", judged));
+		System.out.println("Jev judgments: " + judged.size() + " -> " + file);
+	}
+
 }

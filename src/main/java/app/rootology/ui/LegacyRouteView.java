@@ -11,8 +11,9 @@ import app.rootology.pipeline.GardenPipeline;
 import jakarta.annotation.security.PermitAll;
 
 /**
- * The pages before #56 (#56): links already sent by email land on the right garden, or on the space's
- * gardens overview. Nothing renders: the page forwards at once, and the browser's address follows.
+ * The pages before #56 (#56): links already sent by email land on the right garden, or on
+ * the space's gardens overview. Nothing renders: the page forwards at once, and the
+ * browser's address follows.
  */
 @Route(value = LegacyRoutes.ASK)
 @RouteAlias(LegacyRoutes.GARDEN)
@@ -23,23 +24,28 @@ import jakarta.annotation.security.PermitAll;
 @PermitAll
 public class LegacyRouteView extends VerticalLayout implements BeforeEnterObserver {
 
-    private final GardenService gardens;
-    private final RunHistory history;
-    private final GardenPipeline pipeline;
-    private final CurrentUser currentUser;
+	private final GardenService gardens;
 
-    public LegacyRouteView(GardenService gardens, RunHistory history, GardenPipeline pipeline, CurrentUser currentUser) {
-        this.gardens = gardens;
-        this.history = history;
-        this.pipeline = pipeline;
-        this.currentUser = currentUser;
-    }
+	private final RunHistory history;
 
-    @Override
-    public void beforeEnter(BeforeEnterEvent event) {
-        String path = event.getLocation().getPath();
-        String first = path.contains("/") ? path.substring(0, path.indexOf('/')) : path;
-        event.forwardTo(LegacyRoutes.target(first, event.getLocation().getQueryParameters(), gardens, history,
-                pipeline, currentUser));
-    }
+	private final GardenPipeline pipeline;
+
+	private final CurrentUser currentUser;
+
+	public LegacyRouteView(GardenService gardens, RunHistory history, GardenPipeline pipeline,
+			CurrentUser currentUser) {
+		this.gardens = gardens;
+		this.history = history;
+		this.pipeline = pipeline;
+		this.currentUser = currentUser;
+	}
+
+	@Override
+	public void beforeEnter(BeforeEnterEvent event) {
+		String path = event.getLocation().getPath();
+		String first = path.contains("/") ? path.substring(0, path.indexOf('/')) : path;
+		event.forwardTo(LegacyRoutes.target(first, event.getLocation().getQueryParameters(), gardens, history, pipeline,
+				currentUser));
+	}
+
 }

@@ -19,60 +19,69 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 
 /**
- * The digest does not lose emails when SMTP fails (#153): the rows are marked only after a successful send,
- * so a failed send leaves them for the next run.
+ * The digest does not lose emails when SMTP fails (#153): the rows are marked only after
+ * a successful send, so a failed send leaves them for the next run.
  */
 class DigestFailureTest extends SettableClockContext {
 
-    static final ZoneId ITALY = ZoneId.of("Europe/Rome");
+	static final ZoneId ITALY = ZoneId.of("Europe/Rome");
 
-    @Autowired
-    NotificationService notifications;
+	@Autowired
+	NotificationService notifications;
 
-    @Autowired
-    SpaceService spaces;
+	@Autowired
+	SpaceService spaces;
 
-    @Autowired
-    ApplicationEventPublisher events;
+	@Autowired
+	ApplicationEventPublisher events;
 
-    @Autowired
-    JdbcClient jdbc;
+	@Autowired
+	JdbcClient jdbc;
 
-    @BeforeEach
-    void emptyTheOutbox() {
-        now = Instant.parse("2026-11-04T10:00:00Z");
-        jdbc.sql("delete from notification").update();
-    }
+	@BeforeEach
+	void emptyTheOutbox() {
+		now = Instant.parse("2026-11-04T10:00:00Z");
+		jdbc.sql("delete from notification").update();
+	}
 
-    private long space(String owner, String member) {
-        spaces.signedIn(owner);
-        spaces.signedIn(member);
-        long id = spaces.spacesOf(owner).stream().filter(app.rootology.spaces.SpaceSummary::personal)
-                .findFirst().orElseThrow().id();
-        spaces.addMember(id, owner, member, Role.MEMBER);
-        return id;
-    }
+	private long space(String owner, String member) {
+		spaces.signedIn(owner);
+		spaces.signedIn(member);
+		long id = spaces.spacesOf(owner)
+			.stream()
+			.filter(app.rootology.spaces.SpaceSummary::personal)
+			.findFirst()
+			.orElseThrow()
+			.id();
+		spaces.addMember(id, owner, member, Role.MEMBER);
+		return id;
+	}
 
-    private int unemailed(String recipient) {
-        return jdbc.sql("SELECT count(*) FROM notification WHERE recipient = ? AND emailed_at IS NULL")
-                .params(recipient).query(Integer.class).single();
-    }
+	private int unemailed(String recipient) {
+		return jdbc.sql("SELECT count(*) FROM notification WHERE recipient = ? AND emailed_at IS NULL")
+			.params(recipient)
+			.query(Integer.class)
+			.single();
+	}
 
-    @Test
-    void aFailedSendLeavesTheRowsUnmarkedAndTheNextRunSendsThem() {
-        now = Instant.parse("2026-11-04T10:00:00Z");
-        long space = space("d-ada", "d-bo");
-        notifications.save("d-ada", new NotificationPreferences("d-ada@example.org", true, true, true, true, null, null));
-        events.publishEvent(new EscalationWaiting("d-1", space, 0, "d-bo", "Quali sono le compagne della lavanda?", "lavanda", now));
+	@Test
+	void aFailedSendLeavesTheRowsUnmarkedAndTheNextRunSendsThem() {
+		now = Instant.parse("2026-11-04T10:00:00Z");
+		long space = space("d-ada", "d-bo");
+		notifications.save("d-ada",
+				new NotificationPreferences("d-ada@example.org", true, true, true, true, null, null));
+		events.publishEvent(new EscalationWaiting("d-1", space, 0, "d-bo", "Quali sono le compagne della lavanda?",
+				"lavanda", now));
 
-        now = now.plus(Duration.ofMinutes(3));
-        doReturn(false).when(mail).sendNow(any());
-        assertThat(notifications.digest()).as("nothing went out").isZero();
-        assertThat(unemailed("d-ada")).as("the row stays pending for the next run").isEqualTo(1);
+		now = now.plus(Duration.ofMinutes(3));
+		doReturn(false).when(mail).sendNow(any());
+		assertThat(notifications.digest()).as("nothing went out").isZero();
+		assertThat(unemailed("d-ada")).as("the row stays pending for the next run").isEqualTo(1);
 
-        doReturn(true).when(mail).sendNow(any());
-        assertThat(notifications.digest()).as("the next run sends it").isEqualTo(1);
-        assertThat(unemailed("d-ada")).as("now marked").isZero();
-        assertThat(notifications.digest()).as("never twice").isZero();
-    }
+		doReturn(true).when(mail).sendNow(any());
+		assertThat(notifications.digest()).as("the next run sends it").isEqualTo(1);
+		assertThat(unemailed("d-ada")).as("now marked").isZero();
+		assertThat(notifications.digest()).as("never twice").isZero();
+	}
+
 }

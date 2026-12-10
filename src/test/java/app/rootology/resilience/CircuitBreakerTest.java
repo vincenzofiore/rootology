@@ -11,64 +11,68 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CircuitBreakerTest {
 
-    /** A clock the test moves by hand. */
-    static final class ManualClock extends Clock {
-        Instant now = Instant.parse("2026-11-04T10:00:00Z");
+	/** A clock the test moves by hand. */
+	static final class ManualClock extends Clock {
 
-        @Override
-        public ZoneId getZone() {
-            return ZoneId.of("UTC");
-        }
+		Instant now = Instant.parse("2026-11-04T10:00:00Z");
 
-        @Override
-        public Clock withZone(ZoneId zone) {
-            return this;
-        }
+		@Override
+		public ZoneId getZone() {
+			return ZoneId.of("UTC");
+		}
 
-        @Override
-        public Instant instant() {
-            return now;
-        }
-    }
+		@Override
+		public Clock withZone(ZoneId zone) {
+			return this;
+		}
 
-    private final ManualClock clock = new ManualClock();
-    private final CircuitBreaker breaker = new CircuitBreaker("test", 3, Duration.ofMinutes(2), clock);
+		@Override
+		public Instant instant() {
+			return now;
+		}
 
-    @Test
-    void opensAfterConsecutiveFailuresOnly() {
-        breaker.failure();
-        breaker.failure();
-        breaker.success();
-        breaker.failure();
-        breaker.failure();
-        assertThat(breaker.state()).isEqualTo(CircuitBreaker.State.CLOSED);
-        assertThat(breaker.allowsCall()).isTrue();
+	}
 
-        breaker.failure();
+	private final ManualClock clock = new ManualClock();
 
-        assertThat(breaker.state()).isEqualTo(CircuitBreaker.State.OPEN);
-        assertThat(breaker.allowsCall()).isFalse();
-    }
+	private final CircuitBreaker breaker = new CircuitBreaker("test", 3, Duration.ofMinutes(2), clock);
 
-    @Test
-    void afterTheWaitOneTrialDecides() {
-        for (int i = 0; i < 3; i++) {
-            breaker.failure();
-        }
-        clock.now = clock.now.plus(Duration.ofMinutes(2));
+	@Test
+	void opensAfterConsecutiveFailuresOnly() {
+		breaker.failure();
+		breaker.failure();
+		breaker.success();
+		breaker.failure();
+		breaker.failure();
+		assertThat(breaker.state()).isEqualTo(CircuitBreaker.State.CLOSED);
+		assertThat(breaker.allowsCall()).isTrue();
 
-        assertThat(breaker.state()).isEqualTo(CircuitBreaker.State.HALF_OPEN);
-        assertThat(breaker.allowsCall()).isTrue();
-        assertThat(breaker.allowsCall()).as("only one trial at a time").isFalse();
+		breaker.failure();
 
-        breaker.failure();
-        assertThat(breaker.state()).isEqualTo(CircuitBreaker.State.OPEN);
+		assertThat(breaker.state()).isEqualTo(CircuitBreaker.State.OPEN);
+		assertThat(breaker.allowsCall()).isFalse();
+	}
 
-        clock.now = clock.now.plus(Duration.ofMinutes(2));
-        assertThat(breaker.allowsCall()).isTrue();
-        breaker.success();
-        assertThat(breaker.state()).isEqualTo(CircuitBreaker.State.CLOSED);
-        assertThat(breaker.failing()).isFalse();
-        assertThat(breaker.allowsCall()).isTrue();
-    }
+	@Test
+	void afterTheWaitOneTrialDecides() {
+		for (int i = 0; i < 3; i++) {
+			breaker.failure();
+		}
+		clock.now = clock.now.plus(Duration.ofMinutes(2));
+
+		assertThat(breaker.state()).isEqualTo(CircuitBreaker.State.HALF_OPEN);
+		assertThat(breaker.allowsCall()).isTrue();
+		assertThat(breaker.allowsCall()).as("only one trial at a time").isFalse();
+
+		breaker.failure();
+		assertThat(breaker.state()).isEqualTo(CircuitBreaker.State.OPEN);
+
+		clock.now = clock.now.plus(Duration.ofMinutes(2));
+		assertThat(breaker.allowsCall()).isTrue();
+		breaker.success();
+		assertThat(breaker.state()).isEqualTo(CircuitBreaker.State.CLOSED);
+		assertThat(breaker.failing()).isFalse();
+		assertThat(breaker.allowsCall()).isTrue();
+	}
+
 }

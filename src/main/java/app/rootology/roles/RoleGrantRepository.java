@@ -7,13 +7,14 @@ import java.util.Optional;
 
 interface RoleGrantRepository extends JpaRepository<RoleGrant, Long> {
 
-    boolean existsByGithubLoginAndRoleAndRevokedAtIsNull(String githubLogin, AppRole role);
+	boolean existsByGithubLoginAndRoleAndRevokedAtIsNull(String githubLogin, AppRole role);
 
-    Optional<RoleGrant> findByGithubLoginAndRoleAndRevokedAtIsNull(String githubLogin, AppRole role);
+	Optional<RoleGrant> findByGithubLoginAndRoleAndRevokedAtIsNull(String githubLogin, AppRole role);
 
-    List<RoleGrant> findByRevokedAtIsNull();
+	List<RoleGrant> findByRevokedAtIsNull();
 
-    long countByRoleAndRevokedAtIsNull(AppRole role);
+	long countByRoleAndRevokedAtIsNull(AppRole role);
 
-    List<RoleGrant> findAllByOrderByIdDesc();
+	List<RoleGrant> findAllByOrderByIdDesc();
+
 }

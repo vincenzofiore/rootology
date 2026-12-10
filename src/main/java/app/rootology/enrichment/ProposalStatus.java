@@ -1,5 +1,7 @@
 package app.rootology.enrichment;
 
 public enum ProposalStatus {
-    PENDING, APPROVED, REJECTED, WITHDRAWN
+
+	PENDING, APPROVED, REJECTED, WITHDRAWN
+
 }
