@@ -1,5 +1,5 @@
 @org.springframework.modulith.ApplicationModule(displayName = "Experiment UI",
 		allowedDependencies = { "experiments", "pipeline", "decision", "history", "spaces", "garden", "facts",
 				"enrichment", "geocoding", "roles", "usage", "notifications", "alerts", "weather", "privacy", "access",
-				"officialwarnings" })
+				"resilience", "officialwarnings" })
 package app.rootology.ui;
