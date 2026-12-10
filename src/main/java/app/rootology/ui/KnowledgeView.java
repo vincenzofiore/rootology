@@ -22,7 +22,6 @@ import app.rootology.enrichment.ProposalStatus;
 import app.rootology.enrichment.ProposalSummary;
 import app.rootology.facts.Contribution;
 import app.rootology.garden.GardenService;
-import app.rootology.roles.AppRole;
 import app.rootology.facts.CropCatalog;
 import app.rootology.facts.KnowledgeGraph;
 import jakarta.annotation.security.PermitAll;
@@ -30,10 +29,8 @@ import jakarta.annotation.security.PermitAll;
 import java.time.Month;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * Knowledge enrichment (#24): propose a missing fact for this space (applies at once) or

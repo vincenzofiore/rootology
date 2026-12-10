@@ -1,7 +1,5 @@
 package app.rootology.ui;
 
-import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -18,7 +16,6 @@ import app.rootology.garden.GardenService;
 import app.rootology.history.RunHistory;
 import app.rootology.pipeline.GardenPipeline;
 import app.rootology.spaces.InvitationService;
-import app.rootology.spaces.Role;
 import app.rootology.spaces.SpaceService;
 import app.rootology.spaces.SpaceSummary;
 import jakarta.annotation.security.PermitAll;

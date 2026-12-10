@@ -9,8 +9,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-import java.time.Instant;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**

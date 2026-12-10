@@ -2,7 +2,6 @@ package app.rootology.ui;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasText;
-import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -17,7 +16,6 @@ import app.rootology.facts.KnowledgeGraph;
 import app.rootology.facts.SourceCatalog;
 import app.rootology.garden.GardenService;
 import app.rootology.history.RunHistory;
-import app.rootology.notifications.NotificationsChanged;
 import app.rootology.pipeline.ContextSnapshot;
 import app.rootology.pipeline.GardenPipeline;
 import app.rootology.pipeline.GardenPipeline.PendingReview;
@@ -38,7 +36,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;

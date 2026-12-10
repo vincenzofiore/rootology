@@ -370,11 +370,14 @@
 					</dependency>
 				</dependencies>
 				<configuration>
-					<configLocation>google_checks.xml</configLocation>
-					<outputFileFormat>sarif</outputFileFormat>
-					<consoleOutput>false</consoleOutput>
-					<failOnViolation>false</failOnViolation>
+					<configLocation>config/checkstyle.xml</configLocation>
+					<propertyExpansion>config_loc=${project.basedir}/config</propertyExpansion>
+					<includeTestSourceDirectory>true</includeTestSourceDirectory>
+					<consoleOutput>true</consoleOutput>
+					<failOnViolation>true</failOnViolation>
 					<violationSeverity>warning</violationSeverity>
+					<outputFileFormat>sarif</outputFileFormat>
+					<outputFile>${project.basedir}/.pleach/reports/static-analysis/checkstyle.sarif</outputFile>
 				</configuration>
 			</plugin>
 			<plugin>

@@ -1,14 +1,11 @@
 package app.rootology.ui;
 
-import app.rootology.garden.DirectSun;
 import app.rootology.garden.GardenViews.GardenSummary;
 import app.rootology.garden.GardenViews.PlantingSummary;
 import app.rootology.garden.GardenViews.PlotSummary;
-import app.rootology.garden.Orientation;
 import app.rootology.garden.PlantingMethod;
 import app.rootology.garden.PlotKind;
 import app.rootology.garden.Soil;
-import app.rootology.garden.Wind;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

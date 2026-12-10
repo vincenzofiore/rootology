@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN" "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<!-- Checkstyle violations that existed when config/checkstyle.xml came in (#190): remove a line when its file is fixed, never add one. -->
+<suppressions>
+	<suppress files="[\\/]ChainedRelationQuery\.java$" checks="AvoidStarImport"/>
+	<suppress files="[\\/]CompanionQuery\.java$" checks="AvoidStarImport"/>
+	<suppress files="[\\/]ExperimentRecordingTest\.java$" checks="AvoidStarImport"/>
+	<suppress files="[\\/]ExperimentRecordingTest\.java$" checks="MethodName"/>
+	<suppress files="[\\/]FactPresenceQuery\.java$" checks="AvoidStarImport"/>
+	<suppress files="[\\/]TestcontainersConfiguration\.java$" checks="ConstantName"/>
+</suppressions>

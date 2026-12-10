@@ -46,3 +46,6 @@ deploy/.env
 # Python virtual environment of tools/climate (#62)
 tools/climate/.venv/
 tools/climate/work/
+
+# Pleach reports and run history (#190)
+.pleach/
