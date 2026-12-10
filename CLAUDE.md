@@ -68,7 +68,7 @@ which order it was built, is in `docs/roadmap.md`.
 Phase 1, a personal assistant for a few invited users, still open:
 
 - Before the first users outside the owner's circle: #70 off-server backups, a production restore test and the domain email; #71 TypeSafe zero data retention; #125 after the next release, the root's redirect in production and Search Console.
-- Quality: #27 observability, part 2 (traces, a place for metrics); #157 audit follow-up (load, unread code, contribution guardrails).
+- Quality: #27 observability, part 2 (traces, a place for metrics); #157 audit follow-up (load, unread code, contribution guardrails); #192 a fixed Clock by default in tests.
 - Knowledge and climate: #148 remove the Italian zones (places and climate cells only); #158 local time from the garden's coordinates; #163 what is Italy-specific before other countries.
 - Later: #52 review policy per space and second opinions; #34 more collaborator roles; #99 support the project; #90 layout of areas in the garden (blocked: its value is being evaluated; step 1 on `feature/90-garden-plan`).
 - Tooling: #129 ponytail trial; #145 Spring Boot 4.1.4 when it is out; #172 LLM provider by configuration.
