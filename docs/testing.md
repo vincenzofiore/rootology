@@ -89,6 +89,8 @@ in the build.
 
 ### Limits
 
+- Telegram: Surefire leaves `ROOTOLOGY_TELEGRAM_BOT_TOKEN` out of the test JVM (#193), so no test long-polls the
+  real bot from a shell that has the owner's keys; a blank property would not do, the environment wins.
 - Neo4j: `server.memory.heap.initial_size=256m`, `server.memory.heap.max_size=512m`,
   `server.memory.pagecache.size=128m`. Without a cap its JVM takes a quarter of the (unlimited) container
   memory, and long runs used to end with Neo4j OOMKilled or unreachable (#68).

@@ -224,6 +224,10 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<excludedGroups>${excluded.test.groups}</excludedGroups>
+					<!-- No test talks to the real Telegram bot (#193), even from a shell with the owner's token:
+					     its long poll would take the server's updates and hold every context switch for 25 s.
+					     Environment variables outrank the test properties, so the fork does not get it at all. -->
+					<excludedEnvironmentVariables>ROOTOLOGY_TELEGRAM_BOT_TOKEN</excludedEnvironmentVariables>
 				</configuration>
 			</plugin>
 			<plugin>
