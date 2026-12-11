@@ -92,11 +92,14 @@ class MeteoAlarmClient {
 		}
 	}
 
-	/** Short timeouts: the feed is polled again anyway. */
+	/**
+	 * Short connect timeout; a longer read, since MeteoAlarm often takes 4-5 s to answer and
+	 * only the background poll waits on it (#194).
+	 */
 	private static SimpleClientHttpRequestFactory timeouts() {
 		SimpleClientHttpRequestFactory timeouts = new SimpleClientHttpRequestFactory();
 		timeouts.setConnectTimeout(Duration.ofSeconds(3));
-		timeouts.setReadTimeout(Duration.ofSeconds(5));
+		timeouts.setReadTimeout(Duration.ofSeconds(15));
 		return timeouts;
 	}
 

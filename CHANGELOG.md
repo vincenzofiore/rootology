@@ -23,6 +23,7 @@ What each version of Rootology brings, for the people who use it and run it. The
 
 ### Fixed
 
+- MeteoAlarm's slow replies (4-5 s) no longer count as failures: its read timeout goes from 5 to 15 s, so fewer operational alerts reach the admins (#194).
 - A place chosen from the place search keeps its usual name in the page's language: Lyon is no longer saved as "Lion" (#184); existing gardens keep their stored name.
 - MeteoAlarm's disclaimer reads exactly as its terms give it ("National Meteorological and Hydrological Services") (#175).
 - On an English page, the garden home names the crops growing now in English, as the areas page already did (#182).
