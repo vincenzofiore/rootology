@@ -6,7 +6,8 @@ import java.util.List;
 
 interface PlantingRepository extends JpaRepository<Planting, Long> {
 
-    List<Planting> findByPlotIdOrderByPlantedOnDesc(Long plotId);
+	List<Planting> findByPlotIdOrderByPlantedOnDesc(Long plotId);
 
-    List<Planting> findByPlotGardenSpaceIdOrderByPlantedOnDesc(Long spaceId);
+	List<Planting> findByPlotGardenSpaceIdOrderByPlantedOnDesc(Long spaceId);
+
 }

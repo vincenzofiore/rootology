@@ -18,55 +18,78 @@ import java.time.LocalDate;
 @Table(name = "planting")
 class Planting {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "plot_id")
-    private Plot plot;
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "plot_id")
+	private Plot plot;
 
-    private String cropId;
+	private String cropId;
 
-    @Enumerated(EnumType.STRING)
-    private PlantingMethod method;
+	@Enumerated(EnumType.STRING)
+	private PlantingMethod method;
 
-    private LocalDate plantedOn;
-    private LocalDate endedOn;
-    private String notes;
+	private LocalDate plantedOn;
 
-    protected Planting() {
-    }
+	private LocalDate endedOn;
 
-    Planting(Plot plot, String cropId, PlantingMethod method, LocalDate plantedOn, String notes) {
-        this.plot = plot;
-        this.cropId = cropId;
-        this.method = method;
-        this.plantedOn = plantedOn;
-        this.notes = notes;
-    }
+	private String notes;
 
-    void end(LocalDate endedOn) {
-        if (endedOn.isBefore(plantedOn)) {
-            throw new IllegalArgumentException("A planting cannot end before it started");
-        }
-        this.endedOn = endedOn;
-    }
+	protected Planting() {
+	}
 
-    /** Undoing a harvest (#85): the planting grows again. */
-    void resume() {
-        this.endedOn = null;
-    }
+	Planting(Plot plot, String cropId, PlantingMethod method, LocalDate plantedOn, String notes) {
+		this.plot = plot;
+		this.cropId = cropId;
+		this.method = method;
+		this.plantedOn = plantedOn;
+		this.notes = notes;
+	}
 
-    boolean isGrowingOn(LocalDate day) {
-        return !plantedOn.isAfter(day) && (endedOn == null || endedOn.isAfter(day));
-    }
+	void end(LocalDate endedOn) {
+		if (endedOn.isBefore(plantedOn)) {
+			throw new IllegalArgumentException("A planting cannot end before it started");
+		}
+		this.endedOn = endedOn;
+	}
 
-    Long getId() { return id; }
-    Plot getPlot() { return plot; }
-    String getCropId() { return cropId; }
-    PlantingMethod getMethod() { return method; }
-    LocalDate getPlantedOn() { return plantedOn; }
-    LocalDate getEndedOn() { return endedOn; }
-    String getNotes() { return notes; }
+	/** Undoing a harvest (#85): the planting grows again. */
+	void resume() {
+		this.endedOn = null;
+	}
+
+	boolean isGrowingOn(LocalDate day) {
+		return !plantedOn.isAfter(day) && (endedOn == null || endedOn.isAfter(day));
+	}
+
+	Long getId() {
+		return id;
+	}
+
+	Plot getPlot() {
+		return plot;
+	}
+
+	String getCropId() {
+		return cropId;
+	}
+
+	PlantingMethod getMethod() {
+		return method;
+	}
+
+	LocalDate getPlantedOn() {
+		return plantedOn;
+	}
+
+	LocalDate getEndedOn() {
+		return endedOn;
+	}
+
+	String getNotes() {
+		return notes;
+	}
+
 }

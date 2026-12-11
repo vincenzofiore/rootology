@@ -14,12 +14,13 @@ import app.rootology.usage.UsagePersonalData;
 import org.springframework.stereotype.Component;
 
 /**
- * The {@code *PersonalData} classes of every module in one place (#40): export, account deletion and the
- * retention job all work through them, and none of them is called from anywhere else.
+ * The {@code *PersonalData} classes of every module in one place (#40): export, account
+ * deletion and the retention job all work through them, and none of them is called from
+ * anywhere else.
  */
 @Component
 record PersonalData(SpacePersonalData spaces, GardenPersonalData gardens, RunPersonalData runs,
-                    EscalationPersonalData escalations, NotificationPersonalData notifications,
-                    TelegramPersonalData telegram, UsagePersonalData usage, ProposalPersonalData proposals,
-                    RolePersonalData roles, AccessPersonalData access, AccountFlagPersonalData accountFlags) {
+		EscalationPersonalData escalations, NotificationPersonalData notifications, TelegramPersonalData telegram,
+		UsagePersonalData usage, ProposalPersonalData proposals, RolePersonalData roles, AccessPersonalData access,
+		AccountFlagPersonalData accountFlags) {
 }

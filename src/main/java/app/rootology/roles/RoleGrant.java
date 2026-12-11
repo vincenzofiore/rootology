@@ -15,39 +15,48 @@ import java.time.Instant;
 @Table(name = "app_role_grant")
 class RoleGrant {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
 
-    private String githubLogin;
+	private String githubLogin;
 
-    @Enumerated(EnumType.STRING)
-    private AppRole role;
+	@Enumerated(EnumType.STRING)
+	private AppRole role;
 
-    private String grantedBy;
-    private Instant grantedAt;
-    private String revokedBy;
-    private Instant revokedAt;
+	private String grantedBy;
 
-    protected RoleGrant() {
-    }
+	private Instant grantedAt;
 
-    RoleGrant(String githubLogin, AppRole role, String grantedBy, Instant grantedAt) {
-        this.githubLogin = githubLogin;
-        this.role = role;
-        this.grantedBy = grantedBy;
-        this.grantedAt = grantedAt;
-    }
+	private String revokedBy;
 
-    void revoke(String by, Instant at) {
-        this.revokedBy = by;
-        this.revokedAt = at;
-    }
+	private Instant revokedAt;
 
-    RoleGrantView view() {
-        return new RoleGrantView(githubLogin, role, grantedBy, grantedAt, revokedBy, revokedAt);
-    }
+	protected RoleGrant() {
+	}
 
-    String getGithubLogin() { return githubLogin; }
-    AppRole getRole() { return role; }
+	RoleGrant(String githubLogin, AppRole role, String grantedBy, Instant grantedAt) {
+		this.githubLogin = githubLogin;
+		this.role = role;
+		this.grantedBy = grantedBy;
+		this.grantedAt = grantedAt;
+	}
+
+	void revoke(String by, Instant at) {
+		this.revokedBy = by;
+		this.revokedAt = at;
+	}
+
+	RoleGrantView view() {
+		return new RoleGrantView(githubLogin, role, grantedBy, grantedAt, revokedBy, revokedAt);
+	}
+
+	String getGithubLogin() {
+		return githubLogin;
+	}
+
+	AppRole getRole() {
+		return role;
+	}
+
 }

@@ -9,15 +9,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ChainedRelationQueryTest {
 
-    @Test
-    void findsCompanionsThroughSharedRepelledPest() {
-        // Tomato repels Aphid; Basil also repels Aphid; Basil's companion is Tomato.
-        // So the expected chained result is: Tomato (via Basil).
-        var modelService = new JenaModelService(new OntologyDefinition());
-        var chainedQuery = new ChainedRelationQuery(modelService);
+	@Test
+	void findsCompanionsThroughSharedRepelledPest() {
+		// Tomato repels Aphid; Basil also repels Aphid; Basil's companion is Tomato.
+		// So the expected chained result is: Tomato (via Basil).
+		var modelService = new JenaModelService(new OntologyDefinition());
+		var chainedQuery = new ChainedRelationQuery(modelService);
 
-        List<String> result = chainedQuery.findCompanionsOfPlantsSharingRepelledPest("Tomato");
+		List<String> result = chainedQuery.findCompanionsOfPlantsSharingRepelledPest("Tomato");
 
-        assertThat(result).containsExactly("Tomato");
-    }
+		assertThat(result).containsExactly("Tomato");
+	}
+
 }

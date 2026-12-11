@@ -6,9 +6,10 @@ import java.util.List;
 
 interface KnowledgeProposalRepository extends JpaRepository<KnowledgeProposal, Long> {
 
-    List<KnowledgeProposal> findByStatusOrderById(ProposalStatus status);
+	List<KnowledgeProposal> findByStatusOrderById(ProposalStatus status);
 
-    List<KnowledgeProposal> findByScopeAndStatusOrderById(ProposalScope scope, ProposalStatus status);
+	List<KnowledgeProposal> findByScopeAndStatusOrderById(ProposalScope scope, ProposalStatus status);
 
-    List<KnowledgeProposal> findBySpaceIdOrderByIdDesc(long spaceId);
+	List<KnowledgeProposal> findBySpaceIdOrderByIdDesc(long spaceId);
+
 }

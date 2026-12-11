@@ -19,88 +19,92 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Where a link ends in the browser (#28): a refusal goes back to My account with its fixed code and leaves the
- * person signed in; an ordinary sign-in failure goes back to the welcome page with one generic message (#47).
+ * Where a link ends in the browser (#28): a refusal goes back to My account with its
+ * fixed code and leaves the person signed in; an ordinary sign-in failure goes back to
+ * the welcome page with one generic message (#47).
  */
 class AccountLinkHandlersTest {
 
-    private MockHttpServletRequest request;
-    private MockHttpServletResponse response;
+	private MockHttpServletRequest request;
 
-    @BeforeEach
-    void aRequest() {
-        request = new MockHttpServletRequest();
-        response = new MockHttpServletResponse();
-        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
-    }
+	private MockHttpServletResponse response;
 
-    @AfterEach
-    void cleanup() {
-        RequestContextHolder.resetRequestAttributes();
-        SecurityContextHolder.clearContext();
-    }
+	@BeforeEach
+	void aRequest() {
+		request = new MockHttpServletRequest();
+		response = new MockHttpServletResponse();
+		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+	}
 
-    private static OAuth2AuthenticationException refused(String code) {
-        return new OAuth2AuthenticationException(new OAuth2Error(code), "Linking an account was refused");
-    }
+	@AfterEach
+	void cleanup() {
+		RequestContextHolder.resetRequestAttributes();
+		SecurityContextHolder.clearContext();
+	}
 
-    @Test
-    void aRefusedLinkGoesBackToMyAccountWithItsCode() throws Exception {
-        Authentication signedIn = new TestingAuthenticationToken("ada", "an-oauth-principal", "ROLE_QA");
-        SecurityContextHolder.getContext().setAuthentication(signedIn);
-        PendingLink.start("ada", app.rootology.spaces.IdentityProvider.GOOGLE);
+	private static OAuth2AuthenticationException refused(String code) {
+		return new OAuth2AuthenticationException(new OAuth2Error(code), "Linking an account was refused");
+	}
 
-        new LinkFailureHandler().onAuthenticationFailure(request, response, refused("taken"));
+	@Test
+	void aRefusedLinkGoesBackToMyAccountWithItsCode() throws Exception {
+		Authentication signedIn = new TestingAuthenticationToken("ada", "an-oauth-principal", "ROLE_QA");
+		SecurityContextHolder.getContext().setAuthentication(signedIn);
+		PendingLink.start("ada", app.rootology.spaces.IdentityProvider.GOOGLE);
 
-        assertThat(response.getRedirectedUrl()).isEqualTo("/account?link=taken");
-        // The failure handler neither signs out nor changes who the person is: they stay as they were.
-        assertThat(SecurityContextHolder.getContext().getAuthentication()).isSameAs(signedIn);
-        assertThat(PendingLink.current()).isNull();
-    }
+		new LinkFailureHandler().onAuthenticationFailure(request, response, refused("taken"));
 
-    @Test
-    void everyRefusalCodeGoesInTheUrlAndNothingElse() throws Exception {
-        for (PendingLink.Result result : PendingLink.Result.values()) {
-            MockHttpServletResponse each = new MockHttpServletResponse();
-            new LinkFailureHandler().onAuthenticationFailure(request, each, refused(result.code()));
-            assertThat(each.getRedirectedUrl()).isEqualTo("/account?link=" + result.code());
-        }
-    }
+		assertThat(response.getRedirectedUrl()).isEqualTo("/account?link=taken");
+		// The failure handler neither signs out nor changes who the person is: they stay
+		// as they were.
+		assertThat(SecurityContextHolder.getContext().getAuthentication()).isSameAs(signedIn);
+		assertThat(PendingLink.current()).isNull();
+	}
 
-    @Test
-    void anOrdinarySignInFailureGoesToTheWelcomePage() throws Exception {
-        new LinkFailureHandler().onAuthenticationFailure(request, response,
-                new OAuth2AuthenticationException(new OAuth2Error("access_denied"), "not admitted"));
+	@Test
+	void everyRefusalCodeGoesInTheUrlAndNothingElse() throws Exception {
+		for (PendingLink.Result result : PendingLink.Result.values()) {
+			MockHttpServletResponse each = new MockHttpServletResponse();
+			new LinkFailureHandler().onAuthenticationFailure(request, each, refused(result.code()));
+			assertThat(each.getRedirectedUrl()).isEqualTo("/account?link=" + result.code());
+		}
+	}
 
-        assertThat(response.getRedirectedUrl()).isEqualTo("/" + WelcomeView.ROUTE + "?error=denied");
-    }
+	@Test
+	void anOrdinarySignInFailureGoesToTheWelcomePage() throws Exception {
+		new LinkFailureHandler().onAuthenticationFailure(request, response,
+				new OAuth2AuthenticationException(new OAuth2Error("access_denied"), "not admitted"));
 
-    @Test
-    void aSuccessAfterALinkLandsInMyAccount() throws Exception {
-        PendingLink.start("ada", app.rootology.spaces.IdentityProvider.GITHUB);
-        PendingLink.clear();
-        PendingLink.markLinked();
+		assertThat(response.getRedirectedUrl()).isEqualTo("/" + WelcomeView.ROUTE + "?error=denied");
+	}
 
-        new LinkSuccessHandler(unused()).onAuthenticationSuccess(request, response, null);
+	@Test
+	void aSuccessAfterALinkLandsInMyAccount() throws Exception {
+		PendingLink.start("ada", app.rootology.spaces.IdentityProvider.GITHUB);
+		PendingLink.clear();
+		PendingLink.markLinked();
 
-        assertThat(response.getRedirectedUrl()).isEqualTo("/account?link=linked");
-        assertThat(PendingLink.takeLinked()).isFalse();
-    }
+		new LinkSuccessHandler(unused()).onAuthenticationSuccess(request, response, null);
 
-    @Test
-    void everyOtherSignInIsLeftToTheHandlerItHad() throws Exception {
-        AtomicBoolean called = new AtomicBoolean();
-        AuthenticationSuccessHandler signIn = (req, res, authentication) -> called.set(true);
+		assertThat(response.getRedirectedUrl()).isEqualTo("/account?link=linked");
+		assertThat(PendingLink.takeLinked()).isFalse();
+	}
 
-        new LinkSuccessHandler(signIn).onAuthenticationSuccess(request, response, null);
+	@Test
+	void everyOtherSignInIsLeftToTheHandlerItHad() throws Exception {
+		AtomicBoolean called = new AtomicBoolean();
+		AuthenticationSuccessHandler signIn = (req, res, authentication) -> called.set(true);
 
-        assertThat(called).isTrue();
-        assertThat(response.getRedirectedUrl()).isNull();
-    }
+		new LinkSuccessHandler(signIn).onAuthenticationSuccess(request, response, null);
 
-    private static AuthenticationSuccessHandler unused() {
-        return (req, res, authentication) -> {
-            throw new AssertionError("a link must not be handed to the plain sign-in handler");
-        };
-    }
+		assertThat(called).isTrue();
+		assertThat(response.getRedirectedUrl()).isNull();
+	}
+
+	private static AuthenticationSuccessHandler unused() {
+		return (req, res, authentication) -> {
+			throw new AssertionError("a link must not be handed to the plain sign-in handler");
+		};
+	}
+
 }

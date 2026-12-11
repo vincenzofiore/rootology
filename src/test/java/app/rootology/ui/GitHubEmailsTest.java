@@ -13,29 +13,32 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 class GitHubEmailsTest {
 
-    private final RestClient.Builder builder = RestClient.builder().baseUrl("https://github.test");
-    private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-    private final GitHubEmails emails = new GitHubEmails(builder.build());
+	private final RestClient.Builder builder = RestClient.builder().baseUrl("https://github.test");
 
-    @Test
-    void keepsOnlyVerifiedAddressesInLowerCase() {
-        server.expect(requestTo("https://github.test/user/emails"))
-                .andExpect(header("Authorization", "Bearer gho_test"))
-                .andRespond(withSuccess("""
-                        [{"email":"Ann@Example.org","verified":true,"primary":true,"visibility":"private"},
-                         {"email":"old@example.org","verified":false,"primary":false,"visibility":null}]
-                        """, MediaType.APPLICATION_JSON));
+	private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
 
-        GitHubEmails.Verified verified = emails.verified("gho_test");
+	private final GitHubEmails emails = new GitHubEmails(builder.build());
 
-        assertThat(verified.all()).containsExactly("ann@example.org");
-        assertThat(verified.primary()).isEqualTo("ann@example.org");
-    }
+	@Test
+	void keepsOnlyVerifiedAddressesInLowerCase() {
+		server.expect(requestTo("https://github.test/user/emails"))
+			.andExpect(header("Authorization", "Bearer gho_test"))
+			.andRespond(withSuccess("""
+					[{"email":"Ann@Example.org","verified":true,"primary":true,"visibility":"private"},
+					 {"email":"old@example.org","verified":false,"primary":false,"visibility":null}]
+					""", MediaType.APPLICATION_JSON));
 
-    @Test
-    void githubDownMeansNoVerifiedAddress() {
-        server.expect(requestTo("https://github.test/user/emails")).andRespond(withServerError());
+		GitHubEmails.Verified verified = emails.verified("gho_test");
 
-        assertThat(emails.verified("gho_test")).isEqualTo(GitHubEmails.Verified.NONE);
-    }
+		assertThat(verified.all()).containsExactly("ann@example.org");
+		assertThat(verified.primary()).isEqualTo("ann@example.org");
+	}
+
+	@Test
+	void githubDownMeansNoVerifiedAddress() {
+		server.expect(requestTo("https://github.test/user/emails")).andRespond(withServerError());
+
+		assertThat(emails.verified("gho_test")).isEqualTo(GitHubEmails.Verified.NONE);
+	}
+
 }

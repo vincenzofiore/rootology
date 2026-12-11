@@ -16,42 +16,44 @@ import java.time.Instant;
 @Table(name = "space")
 class Space {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
 
-    private String name;
-    private Instant createdAt;
+	private String name;
 
-    /** Set for a person's personal space, which they cannot leave. */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "personal_of")
-    private AppUser personalOf;
+	private Instant createdAt;
 
-    protected Space() {
-    }
+	/** Set for a person's personal space, which they cannot leave. */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "personal_of")
+	private AppUser personalOf;
 
-    Space(String name, Instant createdAt, AppUser personalOf) {
-        this.name = name;
-        this.createdAt = createdAt;
-        this.personalOf = personalOf;
-    }
+	protected Space() {
+	}
 
-    /** An OWNER gives the space a new name (#79); the service checks the name first. */
-    void rename(String name) {
-        this.name = name;
-    }
+	Space(String name, Instant createdAt, AppUser personalOf) {
+		this.name = name;
+		this.createdAt = createdAt;
+		this.personalOf = personalOf;
+	}
 
-    /** True if this is the given person's personal space. */
-    boolean isPersonalSpaceOf(AppUser user) {
-        return personalOf != null && personalOf.getId().equals(user.getId());
-    }
+	/** An OWNER gives the space a new name (#79); the service checks the name first. */
+	void rename(String name) {
+		this.name = name;
+	}
 
-    Long getId() {
-        return id;
-    }
+	/** True if this is the given person's personal space. */
+	boolean isPersonalSpaceOf(AppUser user) {
+		return personalOf != null && personalOf.getId().equals(user.getId());
+	}
 
-    String getName() {
-        return name;
-    }
+	Long getId() {
+		return id;
+	}
+
+	String getName() {
+		return name;
+	}
+
 }

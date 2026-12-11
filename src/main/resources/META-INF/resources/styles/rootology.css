@@ -717,6 +717,27 @@ rootology-garden-map { display: block; width: 100%; }
 }
 /* A hint in a dialog that asks the person to check before saving (#66: a garden in open sea). */
 .rootology-warning { color: var(--lumo-warning-text-color); }
+/* The planting dialog (#185): the crop's category and one icon per check under the crop field, the sentence
+   in the tooltip and in what a screen reader says. Good in the app's positive colour, warnings in the warning
+   one, an unknown in the neutral one: a help before saving, never a block. */
+.rootology-planting-crop vaadin-combo-box { width: 100%; }
+.rootology-planting-checks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lumo-space-s);
+    margin-top: var(--lumo-space-xs);
+    font-size: var(--lumo-font-size-s);
+}
+.rootology-planting-category { color: var(--lumo-secondary-text-color); }
+.rootology-planting-check { display: inline-flex; align-items: center; gap: var(--lumo-space-xs); }
+.rootology-planting-check vaadin-icon, .rootology-planting-check svg {
+    width: var(--lumo-icon-size-s);
+    height: var(--lumo-icon-size-s);
+}
+.rootology-planting-check-good { color: var(--lumo-success-text-color); }
+.rootology-planting-check-warning { color: var(--lumo-warning-text-color); }
+.rootology-planting-check-unknown { color: var(--lumo-secondary-text-color); }
 /* The search that moves the map to a place, as wide as the map's frame allows. */
 .rootology-map-popup-title { margin: 0 0 var(--lumo-space-xs); font-weight: 600; }
 .rootology-map-popup-garden + .rootology-map-popup-garden {
@@ -832,11 +853,12 @@ rootology-garden-map { display: block; width: 100%; }
     font-size: var(--lumo-font-size-m);
 }
 
-/* The guided first steps of a garden (#81): a compact card, hidden once every step is done. */
+/* The guided first steps of a garden (#81), in one row on a wide screen (#177): four equal stages, the icon
+   above the text, two per row on a phone and one when there is no room; hidden once every step is done. */
 .rootology-firststeps {
     box-sizing: border-box;
     width: 100%;
-    max-width: 32rem;
+    max-width: 52rem;
     padding: var(--lumo-space-m);
     border: 1px solid var(--lumo-contrast-10pct);
     border-radius: var(--lumo-border-radius-l);
@@ -847,17 +869,19 @@ rootology-garden-map { display: block; width: 100%; }
     font-size: var(--lumo-font-size-m);
 }
 .rootology-firststeps-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--lumo-space-xs);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--lumo-space-s);
 }
 .rootology-firststeps-step {
     display: flex;
-    align-items: center;
-    gap: var(--lumo-space-s);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--lumo-space-xs);
     min-height: 2rem;
     color: var(--lumo-body-text-color);
     text-decoration: none;
+    overflow-wrap: anywhere;
 }
 .rootology-firststeps-step:hover { text-decoration: underline; }
 .rootology-firststeps-step:focus-visible {
@@ -873,6 +897,12 @@ rootology-garden-map { display: block; width: 100%; }
 }
 .rootology-firststeps-done { color: var(--lumo-secondary-text-color); }
 .rootology-firststeps-done .rootology-firststeps-icon { color: var(--lumo-success-text-color); }
+@media (max-width: 640px) {
+    .rootology-firststeps-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 340px) {
+    .rootology-firststeps-list { grid-template-columns: minmax(0, 1fr); }
+}
 @media (pointer: coarse) {
     .rootology-firststeps-step { min-height: 2.75rem; }
 }
@@ -1178,8 +1208,9 @@ rootology-garden-map { display: block; width: 100%; }
 }
 
 /* An official warning of #136: the level's colour on the stripe and on the icons, the neutral one for green
-   or a level the warning does not state. */
-.rootology-official-warning {
+   or a level the warning does not state. An item of the row of #176 is of the same family, only smaller. */
+.rootology-official-warning,
+.rootology-official-item {
     --rootology-official: var(--lumo-secondary-text-color);
     display: flex;
     align-items: flex-start;
@@ -1214,6 +1245,66 @@ rootology-garden-map { display: block; width: 100%; }
 .rootology-official-issued { color: var(--lumo-secondary-text-color); }
 .rootology-official-link { align-self: flex-start; }
 .rootology-official-disclaimer {
+    margin: 0;
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-xs);
+}
+/* MeteoAlarm's own words under our translation (#175): kept, quieter. */
+.rootology-official-disclaimer-original { font-style: italic; }
+
+/* Every warning of the garden in one row under the title (#176): a few groups, one per level of the official
+   warnings with the level's stripe, then one neutral group for the computed alerts with each kind in its own
+   colour; each group is a control, wrapping on a phone and never scrolling sideways. */
+.rootology-alerts-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lumo-space-xs) var(--lumo-space-s);
+    width: 100%;
+    max-width: 100%;
+}
+.rootology-alerts-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lumo-space-xs);
+    min-width: 0;
+    max-width: 100%;
+    font-size: var(--lumo-font-size-s);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.rootology-alerts-item:hover { filter: brightness(0.97); }
+.rootology-alerts-item:focus-visible {
+    outline: 2px solid var(--lumo-primary-color);
+    outline-offset: 2px;
+}
+.rootology-alerts-computed {
+    padding: var(--lumo-space-xs) var(--lumo-space-s);
+    border-radius: var(--lumo-border-radius-m);
+    border-inline-start: 3px solid var(--lumo-secondary-text-color);
+    background: var(--lumo-contrast-5pct);
+}
+.rootology-alerts-computed > span[class*="rootology-alert-"] { display: inline-flex; background: none; }
+/* A question of the garden home, answered in a dialog over it (#178): as wide as an answer on Ask. */
+.rootology-question-dialog::part(overlay) { width: min(44rem, 100vw - 2 * var(--lumo-space-m)); }
+.rootology-question-dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+}
+.rootology-question-dialog-body > .rootology-thinking-question { margin: 0; }
+
+/* The dialog of a group: the official warnings, then the computed alerts, each under its own heading. */
+.rootology-alerts-dialog::part(overlay) { max-width: min(40rem, 100vw - 2 * var(--lumo-space-m)); }
+.rootology-alerts-detail,
+.rootology-alerts-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+}
+.rootology-alerts-detail { gap: var(--lumo-space-l); }
+.rootology-alerts-section-title { margin: 0; }
+.rootology-alerts-note {
     margin: 0;
     color: var(--lumo-secondary-text-color);
     font-size: var(--lumo-font-size-xs);
@@ -1949,6 +2040,15 @@ vaadin-button.rootology-filter-chip[focus-ring] {
     display: flex;
     flex-wrap: wrap;
     gap: var(--lumo-space-xs);
+    min-width: 0;
+}
+
+/* A long value wraps inside the card (#183): never past its edge, on a phone too. */
+.rootology-history-card-values > * {
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 .rootology-history-card-context {
     overflow-wrap: anywhere;

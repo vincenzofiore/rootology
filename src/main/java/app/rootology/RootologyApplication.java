@@ -15,8 +15,9 @@ import java.time.ZoneId;
 public class RootologyApplication {
 
 	/**
-	 * "Now" for the answers (the current month, what grows today, the weather), in Italy. Tests replace it
-	 * with a fixed date, so the quality suite (#20) gives the same answers on any day.
+	 * "Now" for the answers (the current month, what grows today, the weather), in Italy.
+	 * Tests replace it with a fixed date, so the quality suite (#20) gives the same
+	 * answers on any day.
 	 */
 	@Bean
 	Clock clock() {

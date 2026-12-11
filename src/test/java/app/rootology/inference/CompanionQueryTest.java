@@ -9,14 +9,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CompanionQueryTest {
 
-    @Test
-    void findsCompanionsOfTomato() {
+	@Test
+	void findsCompanionsOfTomato() {
 
-        var modelService = new JenaModelService(new OntologyDefinition());
-        var companionQuery = new CompanionQuery(modelService);
+		var modelService = new JenaModelService(new OntologyDefinition());
+		var companionQuery = new CompanionQuery(modelService);
 
-        List<String> companions = companionQuery.findCompanionsOf("Tomato");
+		List<String> companions = companionQuery.findCompanionsOf("Tomato");
 
-        assertThat(companions).containsExactlyInAnyOrder("Basil", "Marigold");
-    }
+		assertThat(companions).containsExactlyInAnyOrder("Basil", "Marigold");
+	}
+
 }

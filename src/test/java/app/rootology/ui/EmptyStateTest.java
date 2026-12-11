@@ -8,46 +8,57 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The shared empty state (#81): a sentence alone, or a sentence and one primary action. */
+/**
+ * The shared empty state (#81): a sentence alone, or a sentence and one primary action.
+ */
 class EmptyStateTest {
 
-    @Test
-    void aSentenceAloneHasNoButton() {
-        EmptyState empty = new EmptyState("Nothing here yet.");
+	@Test
+	void aSentenceAloneHasNoButton() {
+		EmptyState empty = new EmptyState("Nothing here yet.");
 
-        assertThat(empty.getChildren().filter(Button.class::isInstance)).isEmpty();
-    }
+		assertThat(empty.getChildren().filter(Button.class::isInstance)).isEmpty();
+	}
 
-    @Test
-    void theActionIsOnePrimaryButton() {
-        AtomicBoolean clicked = new AtomicBoolean();
-        EmptyState empty = new EmptyState("Nothing here yet.", "Add the first one", () -> clicked.set(true));
+	@Test
+	void theActionIsOnePrimaryButton() {
+		AtomicBoolean clicked = new AtomicBoolean();
+		EmptyState empty = new EmptyState("Nothing here yet.", "Add the first one", () -> clicked.set(true));
 
-        Button button = empty.getChildren().filter(Button.class::isInstance).map(Button.class::cast)
-                .findFirst().orElseThrow();
-        assertThat(button.getText()).isEqualTo("Add the first one");
-        assertThat(button.getThemeNames()).contains(ButtonVariant.LUMO_PRIMARY.getVariantName());
-        button.click();
-        assertThat(clicked).isTrue();
-    }
+		Button button = empty.getChildren()
+			.filter(Button.class::isInstance)
+			.map(Button.class::cast)
+			.findFirst()
+			.orElseThrow();
+		assertThat(button.getText()).isEqualTo("Add the first one");
+		assertThat(button.getThemeNames()).contains(ButtonVariant.LUMO_PRIMARY.getVariantName());
+		button.click();
+		assertThat(clicked).isTrue();
+	}
 
-    @Test
-    void aGuestSeesTheSentenceWithoutTheAction() {
-        EmptyState empty = new EmptyState("Nothing here yet.", "Add the first one", () -> { });
+	@Test
+	void aGuestSeesTheSentenceWithoutTheAction() {
+		EmptyState empty = new EmptyState("Nothing here yet.", "Add the first one", () -> {
+		});
 
-        empty.actionVisible(false);
+		empty.actionVisible(false);
 
-        assertThat(empty.getChildren().filter(Button.class::isInstance).map(Button.class::cast)
-                .findFirst().orElseThrow().isVisible()).isFalse();
-    }
+		assertThat(empty.getChildren()
+			.filter(Button.class::isInstance)
+			.map(Button.class::cast)
+			.findFirst()
+			.orElseThrow()
+			.isVisible()).isFalse();
+	}
 
-    @Test
-    void theSproutUnlessThePageSaysOtherwise() {
-        assertThat(new EmptyState("Nothing here yet.").drawingSrc()).isEqualTo("icons/empty/sprout.svg");
-        assertThat(new EmptyState("No notifications.").drawing(EmptyState.Drawing.BELL).drawingSrc())
-                .isEqualTo("icons/empty/bell.svg");
-        for (EmptyState.Drawing drawing : EmptyState.Drawing.values()) {
-            assertThat(getClass().getResource("/META-INF/resources/" + drawing.src())).as(drawing.name()).isNotNull();
-        }
-    }
+	@Test
+	void theSproutUnlessThePageSaysOtherwise() {
+		assertThat(new EmptyState("Nothing here yet.").drawingSrc()).isEqualTo("icons/empty/sprout.svg");
+		assertThat(new EmptyState("No notifications.").drawing(EmptyState.Drawing.BELL).drawingSrc())
+			.isEqualTo("icons/empty/bell.svg");
+		for (EmptyState.Drawing drawing : EmptyState.Drawing.values()) {
+			assertThat(getClass().getResource("/META-INF/resources/" + drawing.src())).as(drawing.name()).isNotNull();
+		}
+	}
+
 }

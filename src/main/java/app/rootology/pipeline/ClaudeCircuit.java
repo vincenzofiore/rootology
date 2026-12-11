@@ -9,16 +9,17 @@ import org.springframework.stereotype.Component;
 @Component
 class ClaudeCircuit {
 
-    static final String UNAVAILABLE = "Claude is not available right now: please try again in a few minutes.";
+	static final String UNAVAILABLE = "Claude is not available right now: please try again in a few minutes.";
 
-    final CircuitBreaker breaker;
+	final CircuitBreaker breaker;
 
-    @Autowired
-    ClaudeCircuit(CircuitBreakers circuits) {
-        this(circuits.create("Claude"));
-    }
+	@Autowired
+	ClaudeCircuit(CircuitBreakers circuits) {
+		this(circuits.create("Claude"));
+	}
 
-    ClaudeCircuit(CircuitBreaker breaker) {
-        this.breaker = breaker;
-    }
+	ClaudeCircuit(CircuitBreaker breaker) {
+		this.breaker = breaker;
+	}
+
 }

@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN" "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+  Our own Checkstyle rules (#190). Spring Java Format owns the layout, so nothing here checks
+  whitespace, indentation, line length or braces; PMD (config/pmd-ruleset.xml) owns design and
+  error-prone rules for src/main. What is left: imports, names, a few readability rules, for main
+  and test code, and the project rules that prose alone kept. Today's violations are frozen in
+  checkstyle-baseline.xml.
+-->
+<module name="Checker">
+	<property name="severity" value="error"/>
+	<module name="SuppressionFilter">
+		<property name="file" value="${config_loc}/checkstyle-baseline.xml"/>
+		<property name="optional" value="true"/>
+	</module>
+	<module name="TreeWalker">
+		<!-- Imports -->
+		<module name="AvoidStarImport"/>
+		<module name="RedundantImport"/>
+		<module name="UnusedImports"/>
+		<module name="IllegalImport"/>
+		<!-- Names -->
+		<module name="PackageName">
+			<property name="format" value="^[a-z]+(\.[a-z][a-z0-9]*)*$"/>
+		</module>
+		<module name="TypeName"/>
+		<module name="MethodName"/>
+		<module name="ConstantName">
+			<!-- a logger named log is the convention here -->
+			<property name="format" value="^(log|[A-Z][A-Z0-9]*(_[A-Z0-9]+)*)$"/>
+		</module>
+		<module name="MemberName"/>
+		<module name="ParameterName"/>
+		<module name="LocalVariableName"/>
+		<module name="LambdaParameterName"/>
+		<!-- Readability -->
+		<module name="OneStatementPerLine"/>
+		<module name="MultipleVariableDeclarations"/>
+		<module name="ModifiedControlVariable"/>
+		<module name="SimplifyBooleanExpression"/>
+		<module name="SimplifyBooleanReturn"/>
+		<module name="ArrayTypeStyle"/>
+		<module name="UpperEll"/>
+		<!-- Project rules (CLAUDE.md): styles live only in styles/rootology.css -->
+		<module name="RegexpSinglelineJava">
+			<property name="format" value="\.getStyle\(\)\.set\("/>
+			<property name="ignoreComments" value="true"/>
+			<property name="message" value="No inline styles: use a class name and styles/rootology.css"/>
+		</module>
+	</module>
+</module>

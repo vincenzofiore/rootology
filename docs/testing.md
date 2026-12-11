@@ -3,6 +3,22 @@
 `./mvnw test` is offline and free: no test calls Claude, Jev or MET Norway. It needs Docker, because
 `TestcontainersConfiguration` starts the real databases and a mail catcher.
 
+## Which kind of test
+
+Take the first level that can test the behaviour:
+
+1. **A plain unit test, no Spring**: the default for rules, calculations, parsing and texts. If logic can
+   only be tested by starting Spring, that is usually a sign it belongs in a plain class of its own.
+2. **One of the shared contexts**: when the database, the wiring or security is the point. Extend
+   `notifications.SettableClockContext` (moves time) or `pipeline.PipelineContext` (the agent), or use the
+   main one exactly: `@Import(TestcontainersConfiguration.class)` and a bare `@SpringBootTest`. Add no
+   properties, mocks or `@TestBean` of the class's own: read a configured value with `@Value` instead.
+3. **A context of its own, only with a reason**: a real HTTP port, a property that changes the behaviour
+   under test. Write the reason in the class's javadoc. A slice test (`@DataJpaTest`, `@WebMvcTest`) is
+   one of these too: it makes its own context, so it is worth it only if it is lighter and shared.
+
+Each new context costs 3-4 s of every build (see the numbers of #174 below).
+
 ## Code quality gates (#151)
 
 `./mvnw verify` also runs PMD, CPD and JaCoCo, so CI runs them with the tests:
@@ -51,14 +67,36 @@ contexts as properties from a `DynamicPropertyRegistrar`.
 
 Do not enable `withReuse()`: it needs a per-user setting and would keep containers after the run.
 
+### One context per group (#174)
+
+Every new context costs 3-4 s, so tests of the same area share one. Two overrides are the same only if they
+use the same `@TestBean` factory method and, for by-type mocks, the same field name: a copy in each class is
+a new context. So the shared configuration lives in one base class per group, and a new test extends it
+instead of declaring its own properties, clock or doubles:
+
+- `notifications.SettableClockContext`: a settable clock (`now`, set by each class in `@BeforeEach`), the scheduled jobs
+  once an hour, a mocked `TelegramClient` and a spied `MailService`; for notifications, access and usage.
+- `pipeline.PipelineContext`: Embabel's base with no Jev key, a mocked `WeatherService` and spied
+  `DomainFilter` and `DecisionLayer`.
+
+Stub a shared mock or spy with `doReturn(...).when(mock).method(...)`, never `when(mock.method())`: on a spy
+that form calls the real method, and on any shared double a scheduled job calling it from another thread can
+take the stub (Mockito's `WrongTypeOfReturnValue`, seen in CI after #174).
+
+To see which classes make their own context, add `digital.pragmatech.testing:spring-test-profiler` (test
+scope, MIT) on a local branch and read `target/spring-test-profiler/latest.html` after a run; it is not kept
+in the build.
+
 ### Limits
 
+- Telegram: Surefire leaves `ROOTOLOGY_TELEGRAM_BOT_TOKEN` out of the test JVM (#193), so no test long-polls the
+  real bot from a shell that has the owner's keys; a blank property would not do, the environment wins.
 - Neo4j: `server.memory.heap.initial_size=256m`, `server.memory.heap.max_size=512m`,
   `server.memory.pagecache.size=128m`. Without a cap its JVM takes a quarter of the (unlimited) container
   memory, and long runs used to end with Neo4j OOMKilled or unreachable (#68).
 - Postgres: `max_connections=300`, and `spring.datasource.hikari.maximum-pool-size=4` (with
   `minimum-idle=0`) in `src/test/resources/config/application.properties`. Every cached context keeps its
-  own pool: the default pool of 10 over about 17 contexts is more than Postgres' default of 100.
+  own pool: the default pool of 10 over the 9 contexts is more than Postgres' default of 100.
 
 ## Isolation: the data is shared now
 
@@ -114,3 +152,16 @@ The contexts did not change: 6 of them come from the pipeline tests on Embabel's
 each class really needs (a fixed `Clock`, a mocked weather service or Telegram client, MockMvc, a random
 port, the invitation and usage limits). The containers did: one set instead of one per context is what
 removed the time and the out-of-memory failures.
+
+## Numbers (#174, macOS, Docker Desktop, `./mvnw clean verify`)
+
+| | Before | Notifications and pipeline grouped | Access, usage and properties too |
+|---|---|---|---|
+| Spring contexts | 24 | 15 | 9 |
+| Time creating them | 128 s | 89 s | 67 s |
+| Wall clock | 215 s | 165 s | 145 s |
+| Tests | 921, 0 failures | 921, 0 failures | 921, 0 failures |
+
+The 9 left: the main one, `SettableClockContext`, `PipelineContext`, `WeatherAlertsTest` (a zero grouping
+window), `GoldenQuestionsTest` (the quality suite), the random port of `PublicSeoTest` and
+`LoggedOutPageTest`, `SecurityTest` (MockMvc), `ContextResolverTest` and `WeatherServiceTest` (a mock each).

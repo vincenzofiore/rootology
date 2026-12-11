@@ -11,70 +11,77 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * One account the nightly signal flagged (#165), with the counts that made it: how many of its last questions
- * the domain filter judged, how many of those were off-domain, and for how long it has had no garden. An admin
- * decides it once, by blocking the account or dismissing the flag.
+ * One account the nightly signal flagged (#165), with the counts that made it: how many
+ * of its last questions the domain filter judged, how many of those were off-domain, and
+ * for how long it has had no garden. An admin decides it once, by blocking the account or
+ * dismissing the flag.
  */
 @Entity
 @Table(name = "account_flag")
 class AccountFlag {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
 
-    private String login;
-    private Instant flaggedAt;
-    private int judgedQuestions;
-    private int offDomainQuestions;
-    private int daysWithoutGarden;
+	private String login;
 
-    @Enumerated(EnumType.STRING)
-    private AccountFlagStatus status;
+	private Instant flaggedAt;
 
-    private String decidedBy;
-    private Instant decidedAt;
+	private int judgedQuestions;
 
-    protected AccountFlag() {
-    }
+	private int offDomainQuestions;
 
-    AccountFlag(String login, int judgedQuestions, int offDomainQuestions, int daysWithoutGarden, Instant flaggedAt) {
-        this.login = login;
-        this.judgedQuestions = judgedQuestions;
-        this.offDomainQuestions = offDomainQuestions;
-        this.daysWithoutGarden = daysWithoutGarden;
-        this.flaggedAt = flaggedAt;
-        this.status = AccountFlagStatus.OPEN;
-    }
+	private int daysWithoutGarden;
 
-    /** Decided once: a flag already decided is never decided again. */
-    void decide(AccountFlagStatus decision, String admin, Instant at) {
-        if (status != AccountFlagStatus.OPEN) {
-            throw new IllegalStateException("This flag has already been decided");
-        }
-        this.status = decision;
-        this.decidedBy = admin;
-        this.decidedAt = at;
-    }
+	@Enumerated(EnumType.STRING)
+	private AccountFlagStatus status;
 
-    AccountFlagView view() {
-        return new AccountFlagView(id, login, flaggedAt, judgedQuestions, offDomainQuestions, daysWithoutGarden,
-                status, decidedBy, decidedAt);
-    }
+	private String decidedBy;
 
-    long getId() {
-        return id;
-    }
+	private Instant decidedAt;
 
-    String getLogin() {
-        return login;
-    }
+	protected AccountFlag() {
+	}
 
-    AccountFlagStatus getStatus() {
-        return status;
-    }
+	AccountFlag(String login, int judgedQuestions, int offDomainQuestions, int daysWithoutGarden, Instant flaggedAt) {
+		this.login = login;
+		this.judgedQuestions = judgedQuestions;
+		this.offDomainQuestions = offDomainQuestions;
+		this.daysWithoutGarden = daysWithoutGarden;
+		this.flaggedAt = flaggedAt;
+		this.status = AccountFlagStatus.OPEN;
+	}
 
-    Instant getDecidedAt() {
-        return decidedAt;
-    }
+	/** Decided once: a flag already decided is never decided again. */
+	void decide(AccountFlagStatus decision, String admin, Instant at) {
+		if (status != AccountFlagStatus.OPEN) {
+			throw new IllegalStateException("This flag has already been decided");
+		}
+		this.status = decision;
+		this.decidedBy = admin;
+		this.decidedAt = at;
+	}
+
+	AccountFlagView view() {
+		return new AccountFlagView(id, login, flaggedAt, judgedQuestions, offDomainQuestions, daysWithoutGarden, status,
+				decidedBy, decidedAt);
+	}
+
+	long getId() {
+		return id;
+	}
+
+	String getLogin() {
+		return login;
+	}
+
+	AccountFlagStatus getStatus() {
+		return status;
+	}
+
+	Instant getDecidedAt() {
+		return decidedAt;
+	}
+
 }

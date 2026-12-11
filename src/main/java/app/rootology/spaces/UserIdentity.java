@@ -13,62 +13,65 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * One external identity of a person (#28): the provider and the stable id it gives them, so the person is
- * found again even when their name there changes. A person may have several, one per provider, linked from
- * My account and never merged automatically.
+ * One external identity of a person (#28): the provider and the stable id it gives them,
+ * so the person is found again even when their name there changes. A person may have
+ * several, one per provider, linked from My account and never merged automatically.
  */
 @Entity
 @Table(name = "user_identity")
 class UserIdentity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id")
-    private AppUser user;
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "user_id")
+	private AppUser user;
 
-    @Convert(converter = IdentityProviderConverter.class)
-    private IdentityProvider provider;
+	@Convert(converter = IdentityProviderConverter.class)
+	private IdentityProvider provider;
 
-    private String subject;
-    private String email;
-    private Instant linkedAt;
+	private String subject;
 
-    protected UserIdentity() {
-    }
+	private String email;
 
-    UserIdentity(AppUser user, IdentityProvider provider, String subject, String email, Instant linkedAt) {
-        this.user = user;
-        this.provider = provider;
-        this.subject = subject;
-        this.email = email;
-        this.linkedAt = linkedAt;
-    }
+	private Instant linkedAt;
 
-    long getId() {
-        return id;
-    }
+	protected UserIdentity() {
+	}
 
-    AppUser getUser() {
-        return user;
-    }
+	UserIdentity(AppUser user, IdentityProvider provider, String subject, String email, Instant linkedAt) {
+		this.user = user;
+		this.provider = provider;
+		this.subject = subject;
+		this.email = email;
+		this.linkedAt = linkedAt;
+	}
 
-    IdentityProvider getProvider() {
-        return provider;
-    }
+	long getId() {
+		return id;
+	}
 
-    String getSubject() {
-        return subject;
-    }
+	AppUser getUser() {
+		return user;
+	}
 
-    /** The address the provider verified, when it gave us one. */
-    String getEmail() {
-        return email;
-    }
+	IdentityProvider getProvider() {
+		return provider;
+	}
 
-    Instant getLinkedAt() {
-        return linkedAt;
-    }
+	String getSubject() {
+		return subject;
+	}
+
+	/** The address the provider verified, when it gave us one. */
+	String getEmail() {
+		return email;
+	}
+
+	Instant getLinkedAt() {
+		return linkedAt;
+	}
+
 }

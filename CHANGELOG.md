@@ -6,6 +6,31 @@ What each version of Rootology brings, for the people who use it and run it. The
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-11
+
+### Added
+
+- The dialog that adds a planting to an area shows, under the crop field, the crop's family and use and one icon per check the garden's rules give: a companion (whichever way the pair is declared) or an antagonist already growing there, the same family as the crop before it, too little light (or an unknown one), a month outside its sowing or planting window and a winter it does not stand in open ground; each is a warning with its sentence as tooltip, never a block, and it comes from the same code as the proposals for the free areas (#185).
+
+### Changed
+
+- A garden's local time comes from its coordinates: the time zone is stored when the coordinates are saved (an IANA id from GeoNames, like the altitude), and the month of a question, the calendars, the proposals and the garden's pages follow the garden's own day; without a stored zone, Italian time as before (#158).
+- The morning weather alerts are checked at 7:00 of each garden's own local time (the job runs every hour and takes the gardens where it is 7), on the garden's own day; an email or Telegram digest holds a notification while it is quiet where it happened (the garden's local time, Italian time for one with no garden) and sends it after; the dates and hours shown about a garden (its questions and answers, its notifications, the official warnings, the plantings and the areas) follow the garden's zone, while the dates about the account or the app stay on Italian time (#158).
+- A question about a crop or an organism the knowledge base does not know (for example “aglione”) is answered at once with “I don’t know it yet” and no longer waits for a person; a member can propose it as another name of a known crop, and curators see the names asked and not found (#180).
+- A question asked on the garden home is answered there, in a dialog over the page, with "OK" to stay and "Go to questions" to open it on the Questions page; an off-topic refusal, the choice of a place or garden and a question waiting for a person are handled in the dialog too (#178).
+- A question asked on the gardens overview is answered there too, in the same dialog (#179).
+- The garden home shows every warning first: one compact row under the title with the region's official warnings grouped by level (the level, each phenomenon, when the last one ends) and the alerts Rootology computed in one group of their own, each group opening its detail in a dialog; the two warning cards are gone, and what grows now comes right after the weather (#176).
+- The first steps of a garden sit in one row on a wide screen, two per row on a phone, with the progress in the title ("Primi passi · 2 di 4") (#177).
+- MeteoAlarm's disclaimer is shown in Italian too, with MeteoAlarm's original English text under it, as its terms ask (#175).
+
+### Fixed
+
+- MeteoAlarm's slow replies (4-5 s) no longer count as failures: its read timeout goes from 5 to 15 s, so fewer operational alerts reach the admins (#194).
+- A place chosen from the place search keeps its usual name in the page's language: Lyon is no longer saved as "Lion" (#184); existing gardens keep their stored name.
+- MeteoAlarm's disclaimer reads exactly as its terms give it ("National Meteorological and Hydrological Services") (#175).
+- On an English page, the garden home names the crops growing now in English, as the areas page already did (#182).
+- In the history, the card of an answer about control methods no longer lists the knowledge base's English labels (the answer's own text already says them, as the answer card does), a card left with no values shows none, and a long value wraps inside the card instead of running past its edge (#183).
+
 ## [0.6.0] - 2026-11-24
 
 ### Added
@@ -366,7 +391,8 @@ The first release, for a few invited users.
 - Account deletion, data export and a public privacy page (#40).
 - Italian and English interface, usable on a phone, light and dark (#31).
 
-[Unreleased]: https://github.com/vincenzofiore/rootology/compare/v0.6.0...develop
+[Unreleased]: https://github.com/vincenzofiore/rootology/compare/v0.7.0...develop
+[0.7.0]: https://github.com/vincenzofiore/rootology/releases/tag/v0.7.0
 [0.6.0]: https://github.com/vincenzofiore/rootology/releases/tag/v0.6.0
 [0.5.0]: https://github.com/vincenzofiore/rootology/releases/tag/v0.5.0
 [0.4.1]: https://github.com/vincenzofiore/rootology/releases/tag/v0.4.1
