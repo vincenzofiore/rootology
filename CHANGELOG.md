@@ -6,6 +6,8 @@ What each version of Rootology brings, for the people who use it and run it. The
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-11
+
 ### Added
 
 - The dialog that adds a planting to an area shows, under the crop field, the crop's family and use and one icon per check the garden's rules give: a companion (whichever way the pair is declared) or an antagonist already growing there, the same family as the crop before it, too little light (or an unknown one), a month outside its sowing or planting window and a winter it does not stand in open ground; each is a warning with its sentence as tooltip, never a block, and it comes from the same code as the proposals for the free areas (#185).
@@ -389,7 +391,8 @@ The first release, for a few invited users.
 - Account deletion, data export and a public privacy page (#40).
 - Italian and English interface, usable on a phone, light and dark (#31).
 
-[Unreleased]: https://github.com/vincenzofiore/rootology/compare/v0.6.0...develop
+[Unreleased]: https://github.com/vincenzofiore/rootology/compare/v0.7.0...develop
+[0.7.0]: https://github.com/vincenzofiore/rootology/releases/tag/v0.7.0
 [0.6.0]: https://github.com/vincenzofiore/rootology/releases/tag/v0.6.0
 [0.5.0]: https://github.com/vincenzofiore/rootology/releases/tag/v0.5.0
 [0.4.1]: https://github.com/vincenzofiore/rootology/releases/tag/v0.4.1
