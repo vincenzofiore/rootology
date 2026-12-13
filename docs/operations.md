@@ -204,7 +204,7 @@ Metrics (#27), for a signed-in admin at `/actuator/metrics/<name>`:
 They are kept in memory since the last start; a place to keep and chart them comes with #27's second part.
 
 Alerts (#27): every minute the app checks the circuits and the disk (`rootology.operations`), and emails the
-admins once per event, in Italian: when a service's circuit opens, and when the disk is 90 % full. An admin
+admins once per event, in Italian: when a service's circuit opens (at most once every 6 hours per service), and when the disk is 90 % full. An admin
 receives them only with an address in Notifications (set from GitHub at sign-in); quiet hours do not apply.
 
 ### Search engines (#91)

@@ -13,6 +13,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,8 +37,13 @@ class OperationalAlertsTest {
 
 	private final MailService mail = mock(MailService.class);
 
+	private final Clock clock = mock(Clock.class);
+
+	private static final Instant NOON = Instant.parse("2026-12-13T11:00:00Z");
+
 	@BeforeEach
 	void twoAdminsOneWithAnAddress() {
+		when(clock.instant()).thenReturn(NOON);
 		when(roles.holders(AppRole.ADMIN)).thenReturn(List.of("ada", "bo"));
 		when(notifications.preferences("ada"))
 			.thenReturn(new NotificationPreferences("ada@example.test", true, true, true, true, null, null));
@@ -45,7 +52,7 @@ class OperationalAlertsTest {
 	}
 
 	private OperationalAlerts alerts(double diskThreshold) {
-		return new OperationalAlerts(circuits, roles, notifications, mail, "/", diskThreshold);
+		return new OperationalAlerts(circuits, roles, notifications, mail, "/", diskThreshold, clock);
 	}
 
 	private void open(CircuitBreaker breaker) {
@@ -70,7 +77,7 @@ class OperationalAlertsTest {
 	}
 
 	@Test
-	void aCircuitThatClosedAndOpensAgainIsANewEvent() {
+	void aFlappingCircuitIsEmailedAgainOnlyAfterSixHours() {
 		OperationalAlerts alerts = alerts(1.1);
 		open(jev);
 		alerts.checkCircuits();
@@ -78,8 +85,12 @@ class OperationalAlertsTest {
 		jev.success();
 		alerts.checkCircuits();
 		open(jev);
+		when(clock.instant()).thenReturn(NOON.plus(OperationalAlerts.REPEAT_AFTER).minusSeconds(1));
 		alerts.checkCircuits();
+		verify(mail, times(1)).sendLater(any());
 
+		when(clock.instant()).thenReturn(NOON.plus(OperationalAlerts.REPEAT_AFTER));
+		alerts.checkCircuits();
 		verify(mail, times(2)).sendLater(any());
 	}
 

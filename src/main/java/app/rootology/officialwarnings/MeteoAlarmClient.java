@@ -93,8 +93,8 @@ class MeteoAlarmClient {
 	}
 
 	/**
-	 * Short connect timeout; a longer read, since MeteoAlarm often takes 4-5 s to answer and
-	 * only the background poll waits on it (#194).
+	 * Short connect timeout; a longer read, since MeteoAlarm often takes 4-5 s to answer
+	 * and only the background poll waits on it (#194).
 	 */
 	private static SimpleClientHttpRequestFactory timeouts() {
 		SimpleClientHttpRequestFactory timeouts = new SimpleClientHttpRequestFactory();
