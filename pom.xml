@@ -301,7 +301,10 @@
 					</excludeRoots>
 					<language>java</language>
 					<printFailingErrors>true</printFailingErrors>
-					<format>html</format>
+					<!-- SARIF in Pleach's static-analysis folder (#190); also read by pmd:check run alone -->
+					<format>net.sourceforge.pmd.renderers.SarifRenderer</format>
+					<targetDirectory>${project.basedir}/.pleach/reports/static-analysis</targetDirectory>
+					<excludeFromFailureFile>${project.basedir}/config/pmd-baseline.properties</excludeFromFailureFile>
 				</configuration>
 				<executions>
 					<execution>
@@ -312,36 +315,26 @@
 						</goals>
 					</execution>
 					<execution>
-						<!-- Duplicated blocks of at least 100 tokens, with today's duplications frozen too. -->
-						<id>cpd-report</id>
-						<phase>verify</phase>
-						<goals>
-							<goal>cpd</goal>
-						</goals>
-						<configuration>
-							<minimumTokens>100</minimumTokens>
-							<excludeRoots>
-								<excludeRoot>${project.build.directory}/generated-sources</excludeRoot>
-							</excludeRoots>
-						</configuration>
-					</execution>
-					<execution>
 						<id>pmd-check</id>
 						<phase>verify</phase>
 						<goals>
 							<goal>check</goal>
 						</goals>
-						<configuration>
-							<excludeFromFailureFile>${project.basedir}/config/pmd-baseline.properties</excludeFromFailureFile>
-						</configuration>
 					</execution>
 					<execution>
-						<id>cpd-check</id>
+						<!-- Duplicated blocks of at least 100 tokens, with today's duplications frozen too.
+						     Id "cpd": Pleach runs pmd:cpd-check@cpd and turns cpd.xml into SARIF. -->
+						<id>cpd</id>
 						<phase>verify</phase>
 						<goals>
 							<goal>cpd-check</goal>
 						</goals>
 						<configuration>
+							<format>xml</format>
+							<minimumTokens>100</minimumTokens>
+							<excludeRoots>
+								<excludeRoot>${project.build.directory}/generated-sources</excludeRoot>
+							</excludeRoots>
 							<excludeFromFailureFile>${project.basedir}/config/cpd-baseline.txt</excludeFromFailureFile>
 						</configuration>
 					</execution>

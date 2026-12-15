@@ -25,8 +25,8 @@ Each new context costs 3-4 s of every build (see the numbers of #174 below).
 
 | Tool | What it checks | Where the report is |
 |---|---|---|
-| PMD | design (GodClass, NcssCount, CyclomaticComplexity, CognitiveComplexity) and the error-prone bug patterns, on `src/main/java` only | `target/reports/pmd.html`, `target/pmd.xml` |
-| CPD | copy-paste: duplicated blocks of 100 tokens or more | `target/reports/cpd.html`, `target/cpd.xml` |
+| PMD | design (GodClass, NcssCount, CyclomaticComplexity, CognitiveComplexity) and the error-prone bug patterns, on `src/main/java` only | `.pleach/reports/static-analysis/pmd.sarif.json`, `pmd.xml` |
+| CPD | copy-paste: duplicated blocks of 100 tokens or more | `.pleach/reports/static-analysis/cpd.xml` |
 | JaCoCo | line coverage, with a floor on `pipeline`, `facts`, `decision` and `garden` | `target/site/jacoco/index.html`, `jacoco.csv` |
 
 The ruleset is `config/pmd-ruleset.xml`; it says in a comment which error-prone rules are
