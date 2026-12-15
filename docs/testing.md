@@ -50,6 +50,24 @@ commit.
 To reproduce what CI checks without the browsers: `./mvnw verify`, then open the reports above.
 `-Dpmd.skip=true -Djacoco.skip=true` skips the gates for a quick local loop; CI never does.
 
+## Pleach: one verify for people and agents (#190)
+
+[Pleach](https://github.com/getpleach/pleach) 0.2.1 runs the same checks for every trigger: format
+(Spring Java Format), static analysis (Checkstyle, PMD, CPD), the architecture tests, the other tests
+(without `live-api`), secrets (gitleaks) and SAST (semgrep). The slots are in `pleach.json`; the reports
+in `.pleach/reports/`, ignored by git.
+
+- `npx @getpleach/cli@0.2.1 verify` runs them all (about 2.5 min, nearly all tests).
+- Git hooks, once per clone: `npx @getpleach/cli@0.2.1 install null` (pre-commit and pre-push run `verify`).
+- Agents: the Stop hook in `.claude/settings.json` (Claude Code) and the plugin in
+  `.agents/plugins/pleach/` (goose) run `verify` when the agent finishes a turn with changes, and make it
+  continue while a check fails.
+- `npx @getpleach/cli@0.2.1 stats` counts the runs per trigger and the Stop hook blocks; `doctor` checks
+  the setup.
+
+`--changed-only` skips `verify` only with no change at all: any change, even to a text file, runs every
+slot. CI still runs `./mvnw verify`.
+
 ## One set of containers per JVM (#98)
 
 `src/test/java/app/rootology/TestcontainersConfiguration.java` holds Postgres 17, Neo4j and Mailpit as
