@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx --yes @getpleach/cli@0.2.1 stop-hook \"$PLUGIN_ROOT/../../../pleach.json\"",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}

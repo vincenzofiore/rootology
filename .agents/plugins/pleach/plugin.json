@@ -1,0 +1,5 @@
+{
+  "name": "pleach",
+  "version": "0.2.1",
+  "description": "pleach-managed: runs pleach verify when goose finishes a turn (pleach install goose; reinstall to update)"
+}
