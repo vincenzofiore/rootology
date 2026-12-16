@@ -78,7 +78,7 @@ says so.
 
 ## `frost-shift-v1`
 
-The curated CENTRO windows of `sowing-windows.csv` are **Vasto's**, not "the garden's zone". The rule moves each
+The curated windows of `sowing-windows.csv` are **Vasto's**. The rule moves each
 window by `d` months, where `d` depends on the crop's frost group (see `docs/crops-v1.md`):
 
 | Group | Shift `d` |
@@ -99,13 +99,11 @@ Always:
 
 A window that is not derived is not a window for that site: the question escalates, as for any missing fact.
 
-A garden's profile applies to every garden with coordinates, CENTRO included. A garden abroad with a profile
-gets its derived windows and the `WINDOWS_FROM_CLIMATE` note; `OUTSIDE_ITALY` stays only for a garden abroad
-with no profile. A zone named in the question uses that zone's reference site, with the cell's own values and no
-altitude correction: NORD = Milan (45.46, 9.19), CENTRO = Vasto (42.11, 14.71), SUD = Palermo (38.12, 13.36).
-The curated NORD row (broad bean, February) applies only when the question names NORD, and then it wins over
-the derived broad bean sowing. Vasto itself (CENTRO named in the question, or the default outside a garden)
-gets the curated rows as they are, tagged curated, not inferred.
+A garden's profile applies to every garden with coordinates, in central Italy too. A garden abroad with a profile
+gets its derived windows and the `WINDOWS_FROM_CLIMATE` note; a garden with no profile gets `NO_CLIMATE_PROFILE`.
+A question that names only a part of a country ("al nord") has no calendar of its own (#148): the garden it is asked
+in answers, with a note, and outside a garden the person picks a place. Vasto (the default of a garden with no
+coordinates) gets the curated rows as they are, tagged curated, not inferred.
 
 ## `frost-suitability-v1`
 

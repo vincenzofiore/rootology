@@ -2,7 +2,6 @@ package app.rootology.garden;
 
 import app.rootology.facts.ClimateCells;
 import app.rootology.facts.FrostSeasonRule;
-import app.rootology.facts.ReferenceSite;
 import app.rootology.facts.SiteProfile;
 import app.rootology.garden.GardenViews.GardenSummary;
 import org.springframework.stereotype.Component;
@@ -13,7 +12,7 @@ import java.util.Optional;
  * The climate profile a garden's calendars read (#62): its coordinates pick the nearest
  * AgERA5 cell and its altitude corrects the cell's frost dates. A garden without
  * coordinates, or with no land cell within reach, has no profile of its own, and the
- * default is the one the pipeline uses: Vasto (CENTRO).
+ * default is the one the pipeline uses: Vasto.
  *
  * <p>
  * One place for the rule so the pipeline's {@code ContextResolver} and the crop proposal
@@ -36,14 +35,14 @@ public class GardenClimate {
 			return Optional.empty();
 		}
 		return cells.nearest(garden.latitude().doubleValue(), garden.longitude().doubleValue())
-			.map(cell -> FrostSeasonRule.profile(cell, garden.elevationM(), null));
+			.map(cell -> FrostSeasonRule.profile(cell, garden.elevationM()));
 	}
 
 	/**
-	 * The site a calendar question uses when the garden has no profile: Vasto (CENTRO).
+	 * The site a calendar question uses when the garden has no profile: Vasto.
 	 */
 	public SiteProfile defaultProfile() {
-		return ReferenceSite.CENTRO.profile(cells);
+		return FrostSeasonRule.vasto(cells);
 	}
 
 }

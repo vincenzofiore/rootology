@@ -23,15 +23,13 @@ class FrostShiftRuleTest {
 
 	private static final List<WindowRow> CURATED = CuratedKnowledgeReader.read(CROPS).windows();
 
-	private static final List<WindowRow> CENTRO = CURATED.stream().filter(w -> w.zone().equals("CENTRO")).toList();
-
 	private static final Map<String, String> GROUPS = CROPS.all()
 		.stream()
 		.collect(Collectors.toMap(Crop::id, Crop::frostGroup));
 
 	private static List<InferredWindow> at(double latitude, double longitude, Integer altitude) {
 		SiteProfile profile = CELLS.nearest(latitude, longitude)
-			.map(cell -> FrostSeasonRule.profile(cell, altitude, null))
+			.map(cell -> FrostSeasonRule.profile(cell, altitude))
 			.orElseThrow();
 		return FrostShiftRule.infer(CURATED, GROUPS, profile);
 	}
@@ -57,7 +55,7 @@ class FrostShiftRuleTest {
 		int equal = 0;
 		int different = 0;
 		int missing = 0;
-		for (WindowRow row : CENTRO) {
+		for (WindowRow row : CURATED) {
 			InferredWindow match = inferred.stream().filter(i -> i.from().equals(row)).findFirst().orElse(null);
 			if (match == null) {
 				missing++;
@@ -85,7 +83,7 @@ class FrostShiftRuleTest {
 		// month the rule knows.
 		assertThat(window(inferred, "apple", "PRUNE", 1)).isEqualTo("1-3");
 		assertThat(CELLS.nearest(42.11, 14.71)
-			.map(cell -> FrostSeasonRule.profile(cell, 2, null))
+			.map(cell -> FrostSeasonRule.profile(cell, 2))
 			.orElseThrow()
 			.firstSafeMonth()).isEqualTo(FrostShiftRule.VASTO_FIRST_SAFE);
 	}
@@ -175,8 +173,8 @@ class FrostShiftRuleTest {
 
 	@Test
 	void yearRoundWindowsNeverMove() {
-		WindowRow yearRound = new WindowRow("tomato", "CENTRO", "HARVEST", 1, 12, "", "rootology-editorial", false);
-		SiteProfile cold = new SiteProfile(null, 45.1, 7.7, 243, 205, 0.98, 96, 313, 4, 10, null,
+		WindowRow yearRound = new WindowRow("tomato", "HARVEST", 1, 12, "", "rootology-editorial", false);
+		SiteProfile cold = new SiteProfile(false, 45.1, 7.7, 243, 205, 0.98, 96, 313, 4, 10, null,
 				SiteProfile.Correction.APPLIED, List.of("agera5"));
 
 		assertThat(FrostShiftRule.infer(List.of(yearRound), GROUPS, cold)).singleElement()
@@ -200,8 +198,8 @@ class FrostShiftRuleTest {
 
 	@Test
 	void aWindowWhoseEndFallsBeforeItsStartIsNotDerived() {
-		WindowRow sowing = new WindowRow("lettuce", "CENTRO", "SOW", 5, 6, "", "rootology-editorial", false);
-		SiteProfile dry = new SiteProfile(null, 45.1, 7.7, 243, 205, 0.98, 96, 300, 4, 1, null,
+		WindowRow sowing = new WindowRow("lettuce", "SOW", 5, 6, "", "rootology-editorial", false);
+		SiteProfile dry = new SiteProfile(false, 45.1, 7.7, 243, 205, 0.98, 96, 300, 4, 1, null,
 				SiteProfile.Correction.APPLIED, List.of("agera5"));
 
 		assertThat(FrostShiftRule.infer(List.of(sowing), GROUPS, dry)).isEmpty();

@@ -5,7 +5,7 @@ import app.rootology.facts.ClimateWindows;
 import app.rootology.facts.ClimateWindows.ClimateWindow;
 import app.rootology.facts.CropCatalog;
 import app.rootology.facts.CuratedKnowledge.WindowRow;
-import app.rootology.facts.ReferenceSite;
+import app.rootology.facts.FrostSeasonRule;
 import app.rootology.facts.SiteProfile;
 import app.rootology.garden.GardenViews.GardenSummary;
 import org.junit.jupiter.api.Test;
@@ -37,8 +37,7 @@ class HarvestTextTest {
 	private static final Locale EN = Locale.ENGLISH;
 
 	private static ClimateWindow window(int from, int to) {
-		return new ClimateWindow(
-				new WindowRow("tomato", "CENTRO", "HARVEST", from, to, "", "rootology-editorial", false), false);
+		return new ClimateWindow(new WindowRow("tomato", "HARVEST", from, to, "", "rootology-editorial", false), false);
 	}
 
 	@Test
@@ -110,7 +109,7 @@ class HarvestTextTest {
 	void aWinterCropKeepsTheWindowTheCuratedRowsDeclare() {
 		// At the reference site the curated rows are the windows themselves: 10-2 reads
 		// "ott–feb".
-		Map<String, List<ClimateWindow>> centro = HarvestText.harvest(ReferenceSite.CENTRO.profile(CELLS), WINDOWS);
+		Map<String, List<ClimateWindow>> centro = HarvestText.harvest(FrostSeasonRule.vasto(CELLS), WINDOWS);
 		assertThat(HarvestText.months(centro.get("cauliflower"), IT)).isEqualTo("ott–feb");
 		// A crop sown twice is harvested twice, and both windows are shown.
 		assertThat(HarvestText.months(centro.get("spinach"), IT)).isEqualTo("apr–mag, nov–feb");
@@ -120,7 +119,7 @@ class HarvestTextTest {
 	void aGardenWithoutCoordinatesUsesTheSiteOfItsQuestions() {
 		GardenSummary nowhere = new GardenSummary(1, "Orto", null, null, null, null, null, null, null);
 		assertThat(HarvestText.site(nowhere, CELLS)).isPresent();
-		assertThat(HarvestText.site(nowhere, CELLS).orElseThrow().zone()).isEqualTo("CENTRO");
+		assertThat(HarvestText.site(nowhere, CELLS).orElseThrow().reference()).isTrue();
 		// A garden abroad with no coordinates has no profile, and its crops get no
 		// months.
 		GardenSummary abroad = new GardenSummary(2, "Garden", null, null, null, "FR", null, null, null);

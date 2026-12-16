@@ -24,11 +24,11 @@ public record CuratedKnowledge(List<SourceRow> sources, List<Crop> crops, List<N
 	}
 
 	/**
-	 * activity: SOW, SOW_SEEDBED, TRANSPLANT, PLANT, HARVEST or PRUNE; months 1-12,
-	 * wrapping when from > to.
+	 * A window of Vasto, the site of the curated calendars. activity: SOW, SOW_SEEDBED,
+	 * TRANSPLANT, PLANT, HARVEST or PRUNE; months 1-12, wrapping when from > to.
 	 */
-	public record WindowRow(String cropId, String zone, String activity, int fromMonth, int toMonth, String note,
-			String source, boolean verified) {
+	public record WindowRow(String cropId, String activity, int fromMonth, int toMonth, String note, String source,
+			boolean verified) {
 	}
 
 	/** relation: COMPANION or ANTAGONIST; evidence: study, extension or traditional. */

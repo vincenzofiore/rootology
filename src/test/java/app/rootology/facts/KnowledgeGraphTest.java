@@ -32,9 +32,8 @@ class KnowledgeGraphTest {
 		assertThat(knowledge.count("Crop")).isEqualTo(122);
 		assertThat(knowledge.count("Family")).isEqualTo(33);
 		assertThat(knowledge.count("Organism")).isEqualTo(24);
-		// Only curated windows are written now (#62): CENTRO and the one NORD row; SUD is
-		// derived.
-		assertThat(knowledge.count("Zone")).isEqualTo(2);
+		// Only the curated windows, Vasto's (#62, #148): the others are derived.
+		assertThat(knowledge.count("Window")).isEqualTo(345);
 		assertThat(knowledge.count("Source")).isEqualTo(41);
 	}
 
@@ -82,39 +81,36 @@ class KnowledgeGraphTest {
 		assertThat(knowledge.resolve("albero dell’olivo")).get()
 			.extracting(KnowledgeGraph.Entity::id)
 			.isEqualTo("olive");
-		assertThat(climate.windowFacts("pomodori", ReferenceSite.CENTRO.profile(cells), null)).isNotEmpty()
+		assertThat(climate.windowFacts("pomodori", FrostSeasonRule.vasto(cells), null)).isNotEmpty()
 			.allSatisfy(f -> assertThat(f.fact().subject()).isEqualTo("pomodori"));
 		assertThat(knowledge.resolve("cavalli")).isEmpty();
 	}
 
 	@Test
 	void theCalendarsAreDerivedFromTheSiteProfile() {
-		// Vasto, the CENTRO reference: its own curated windows, not an inference.
-		assertThat(climate.windowFacts("tomato", ReferenceSite.CENTRO.profile(cells), null)).contains(
+		// Vasto: its own curated windows, not an inference.
+		assertThat(climate.windowFacts("tomato", FrostSeasonRule.vasto(cells), null)).contains(
 				new SourcedFact(new Fact("tomato", "seedbedIn", "FEBRUARY"), java.util.List.of("rootology-editorial")),
 				new SourcedFact(new Fact("tomato", "transplantIn", "APRIL"), java.util.List.of("rootology-editorial")),
 				new SourcedFact(new Fact("tomato", "harvestIn", "AUGUST"), java.util.List.of("rootology-editorial")));
 		// Milan derives tomato with the rule and the site's sources.
-		assertThat(climate.windowFacts("tomato", ReferenceSite.NORD.profile(cells), null))
+		SiteProfile milan = cells.nearest(45.46, 9.19).map(cell -> FrostSeasonRule.profile(cell, null)).orElseThrow();
+		assertThat(climate.windowFacts("tomato", milan, null))
 			.contains(new SourcedFact(new Fact("tomato", "transplantIn", "APRIL"),
 					java.util.List.of("rootology-editorial", "agera5", "copernicus-dem-90m"), FrostShiftRule.ID));
 		// Milan's own cell: the tomato transplant does not move (first safe month April,
 		// field starts April).
-		assertThat(climate.windowFacts("tomato", ReferenceSite.NORD.profile(cells), null))
+		assertThat(climate.windowFacts("tomato", milan, null))
 			.filteredOn(f -> f.fact().predicate().equals("transplantIn"))
 			.extracting(SourcedFact::fact)
 			.contains(new Fact("tomato", "transplantIn", "APRIL"));
-		// A zone named in the question keeps its curated rows: broad bean's NORD February
-		// sowing.
-		assertThat(climate.windowFacts("Fava", ReferenceSite.NORD.profile(cells), null))
-			.filteredOn(f -> f.fact().predicate().equals("sowIn"))
-			.singleElement()
-			.satisfies(f -> {
-				// The curated NORD row wins over the derived autumn sowing of the same
-				// crop and activity.
-				assertThat(f.fact().object()).isEqualTo("FEBRUARY");
-				assertThat(f.derivedBy()).isNull();
-			});
+		// The site decides the months, also where an old row said "February in the north"
+		// (#148).
+		assertThat(climate.windowFacts("Fava", milan, null)).filteredOn(f -> f.fact().predicate().equals("sowIn"))
+			.isNotEmpty()
+			.allSatisfy(f -> assertThat(f.derivedBy()).isEqualTo(FrostShiftRule.ID))
+			.extracting(f -> f.fact().object())
+			.doesNotContain("FEBRUARY");
 		assertThat(KnowledgeGraph.months(11, 2)).containsExactly(11, 12, 1, 2);
 	}
 
@@ -150,11 +146,10 @@ class KnowledgeGraphTest {
 
 	@Test
 	void sowingFactsListWhatCanBeSownInAMonth() {
-		assertThat(climate.sowingFacts("MARCH", ReferenceSite.CENTRO.profile(cells), "it"))
-			.extracting(SourcedFact::fact)
+		assertThat(climate.sowingFacts("MARCH", FrostSeasonRule.vasto(cells), "it")).extracting(SourcedFact::fact)
 			.contains(new Fact("Pomodoro", "seedbedIn", "MARCH"), new Fact("Patata", "plantIn", "MARCH"))
 			.doesNotContain(new Fact("Zucchina", "sowIn", "MARCH"));
-		assertThat(climate.sowingFacts("NOT-A-MONTH", ReferenceSite.CENTRO.profile(cells), "en")).isEmpty();
+		assertThat(climate.sowingFacts("NOT-A-MONTH", FrostSeasonRule.vasto(cells), "en")).isEmpty();
 	}
 
 	@Test

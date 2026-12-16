@@ -15,9 +15,8 @@ import java.util.function.ToIntFunction;
  * <p>
  * For one host row (organism, crop, fromMonth, toMonth) and a site:
  * <ol>
- * <li>the crop's curated CENTRO windows and the windows `frost-shift-v1` derives from
- * them at the site are taken (each derived window knows the curated one it comes
- * from);</li>
+ * <li>the crop's curated windows and the windows `frost-shift-v1` derives from them at
+ * the site are taken (each derived window knows the curated one it comes from);</li>
  * <li>dStart is the derived start minus the curated start of the crop's curated window
  * that starts earliest in the year, dEnd the derived end minus the curated end of the one
  * that ends latest; windows whose end is before their start wrap over the new year and
@@ -62,7 +61,7 @@ public final class PestShiftRule {
 		// The crop's own calendar, wrapping windows left out: they are not a start or an
 		// end in the year.
 		List<WindowRow> own = curated.stream()
-			.filter(w -> w.cropId().equals(cropId) && w.zone().equals("CENTRO") && w.toMonth() >= w.fromMonth())
+			.filter(w -> w.cropId().equals(cropId) && w.toMonth() >= w.fromMonth())
 			.toList();
 		Optional<WindowRow> earliest = own.stream().min(Comparator.comparingInt(WindowRow::fromMonth));
 		Optional<WindowRow> latest = own.stream().max(Comparator.comparingInt(WindowRow::toMonth));

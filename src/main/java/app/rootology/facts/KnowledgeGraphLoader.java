@@ -12,8 +12,8 @@ import java.util.Map;
  * Writes the curated knowledge base into Neo4j, with the `Kb` label on every node so it
  * stays apart from the quality suite's dataset: (:Crop)-[:BELONGS_TO]->(:Family),
  * (:Crop)-[:COMPANION_OF|ANTAGONIST_OF]->(:Crop), (:Organism)-[:AFFECTS]->(:Crop),
- * (:Crop)-[:WINDOW]->(:Zone), and (:Source) nodes. Every relationship carries the ids of
- * its sources; only curated windows are written, since the calendars of a site are
+ * (:Crop)-[:HAS_WINDOW]->(:Window), and (:Source) nodes. Every relationship carries the
+ * ids of its sources; only curated windows are written, since the calendars of a site are
  * derived by {@link ClimateWindows} and {@link FrostShiftRule} (#62).
  */
 final class KnowledgeGraphLoader {
@@ -22,7 +22,6 @@ final class KnowledgeGraphLoader {
 			"CREATE CONSTRAINT kb_crop_id IF NOT EXISTS FOR (n:Crop) REQUIRE n.id IS UNIQUE",
 			"CREATE CONSTRAINT kb_family_name IF NOT EXISTS FOR (n:Family) REQUIRE n.name IS UNIQUE",
 			"CREATE CONSTRAINT kb_organism_id IF NOT EXISTS FOR (n:Organism) REQUIRE n.id IS UNIQUE",
-			"CREATE CONSTRAINT kb_zone_id IF NOT EXISTS FOR (n:Zone) REQUIRE n.id IS UNIQUE",
 			"CREATE CONSTRAINT kb_source_id IF NOT EXISTS FOR (n:Source) REQUIRE n.id IS UNIQUE");
 
 	static void createConstraints(Driver driver) {
@@ -56,10 +55,10 @@ final class KnowledgeGraphLoader {
 				rows(k.needs().stream().map(n -> map("cropId", n.cropId(), "needs", needs(n))).toList()))
 			.consume();
 
-		String window = "UNWIND $rows AS w MATCH (c:Kb:Crop {id: w.cropId}) MERGE (z:Kb:Zone {id: w.zone}) "
-				+ "CREATE (c)-[:WINDOW {activity: w.activity, fromMonth: w.fromMonth, toMonth: w.toMonth, "
+		String window = "UNWIND $rows AS w MATCH (c:Kb:Crop {id: w.cropId}) "
+				+ "CREATE (c)-[:HAS_WINDOW]->(:Kb:Window {activity: w.activity, fromMonth: w.fromMonth, toMonth: w.toMonth, "
 				+ "note: w.note, sources: [w.source], verified: w.verified, provenance: w.provenance, "
-				+ "derivedBy: w.derivedBy}]->(z)";
+				+ "derivedBy: w.derivedBy})";
 		tx.run(window, rows(k.windows().stream().map(w -> window(w, "CURATED", null)).toList())).consume();
 
 		for (String relation : KnowledgeValidator.RELATIONS) {
@@ -119,9 +118,9 @@ final class KnowledgeGraphLoader {
 	}
 
 	private static Map<String, Object> window(CuratedKnowledge.WindowRow w, String provenance, String derivedBy) {
-		return map("cropId", w.cropId(), "zone", w.zone(), "activity", w.activity(), "fromMonth", w.fromMonth(),
-				"toMonth", w.toMonth(), "note", w.note(), "source", w.source(), "verified", w.verified(), "provenance",
-				provenance, "derivedBy", derivedBy);
+		return map("cropId", w.cropId(), "activity", w.activity(), "fromMonth", w.fromMonth(), "toMonth", w.toMonth(),
+				"note", w.note(), "source", w.source(), "verified", w.verified(), "provenance", provenance, "derivedBy",
+				derivedBy);
 	}
 
 	/** Only the values ECOCROP gives; absent ones are not stored as properties. */

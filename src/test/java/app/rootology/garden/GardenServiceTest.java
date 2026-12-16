@@ -84,18 +84,12 @@ class GardenServiceTest {
 	}
 
 	@Test
-	void zonesAndCalendarsApplyToGardensInItalyOnly() {
-		long abroad = spaceOf("lea");
-		GardenSummary abroadGarden = gardens.saveGarden(abroad, "lea", null, "Allotment", "Lyon",
-				new BigDecimal("45.76"), new BigDecimal("4.84"), "FR");
-		long legacy = spaceOf("max");
-		GardenSummary legacyGarden = gardens.saveGarden(legacy, "max", null, "Balcony", "Milano",
-				new BigDecimal("45.46"), new BigDecimal("9.19"));
-
-		assertThat(GardenService.zone(abroadGarden)).contains(GardenService.OUTSIDE_ITALY);
-		assertThat(GardenService.zone(legacyGarden)).as("no country: saved before #30, in Italy").contains("NORD");
-		assertThat(gardens.gardens(abroad, "lea").getFirst().countryCode()).isEqualTo("FR");
-		assertThatThrownBy(() -> gardens.saveGarden(abroad, "lea", null, "Bad", null, null, null, "France"))
+	void aGardenKeepsItsCountryAndRefusesAnInvalidCode() {
+		long abroad = spaceOf("gs-lea");
+		gardens.saveGarden(abroad, "gs-lea", null, "Allotment", "Lyon", new BigDecimal("45.76"), new BigDecimal("4.84"),
+				"FR");
+		assertThat(gardens.gardens(abroad, "gs-lea").getFirst().countryCode()).isEqualTo("FR");
+		assertThatThrownBy(() -> gardens.saveGarden(abroad, "gs-lea", null, "Bad", null, null, null, "France"))
 			.isInstanceOf(IllegalArgumentException.class);
 	}
 
@@ -339,19 +333,6 @@ class GardenServiceTest {
 		assertThat(gardens.rotationWarning(space, "gs-mara", lettuceBed.id(), "lettuce", june))
 			.as("annuals keep the rule")
 			.isPresent();
-	}
-
-	@Test
-	void theZoneFollowsTheGardensLatitude() {
-		assertThat(GardenService.zoneOf(45.46)).isEqualTo("NORD");
-		assertThat(GardenService.zoneOf(41.90)).isEqualTo("CENTRO");
-		assertThat(GardenService.zoneOf(38.12)).isEqualTo("SUD");
-		long space = spaceOf("gs-mia");
-		GardenSummary noCoordinates = gardens.saveGarden(space, "gs-mia", null, "Garden", "Somewhere", null, null);
-		assertThat(GardenService.zone(noCoordinates)).as("without a latitude there is no zone").isEmpty();
-		GardenSummary palermo = gardens.saveGarden(space, "gs-mia", null, "Garden", "Palermo", new BigDecimal("38.12"),
-				new BigDecimal("13.36"));
-		assertThat(GardenService.zone(palermo)).contains("SUD");
 	}
 
 	@Test

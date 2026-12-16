@@ -9,6 +9,8 @@ What each version of Rootology brings, for the people who use it and run it. The
 ### Changed
 
 - A morning weather alert says when the region's official warnings are not available, so that silence is not read as "no warnings"; no separate notification is sent for it (#198).
+- The Italian zones (north, centre, south) are gone: calendars come only from a garden's or a place's own climate. A question such as "Cosa semino al nord?" is answered for the garden it is asked in, with a note that says so, and outside a garden the app asks for which place (#148).
+- A garden with no climate data says so under the answer, in Italy and abroad, instead of saying that the calendars cover Italy only (#148).
 
 ### Fixed
 

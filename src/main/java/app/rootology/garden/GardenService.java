@@ -411,30 +411,6 @@ public class GardenService {
 	}
 
 	/**
-	 * The zone of Italy a garden lies in (NORD, CENTRO or SUD), for the knowledge base's
-	 * sowing windows; empty when the garden has no latitude. Coarse on purpose: north of
-	 * about 44° N is NORD (Emilia-Romagna and up), south of about 41.5° N is SUD
-	 * (Campania, Apulia and down, the islands), CENTRO in between. A garden abroad has no
-	 * zone of the knowledge base.
-	 */
-	public static Optional<String> zone(GardenSummary garden) {
-		if (garden.latitude() == null) {
-			return Optional.empty();
-		}
-		// A garden with no country was saved before the country was recorded (#30), so it
-		// is in Italy.
-		boolean inItaly = garden.countryCode() == null || garden.countryCode().equals("IT");
-		return Optional.of(inItaly ? zoneOf(garden.latitude().doubleValue()) : OUTSIDE_ITALY);
-	}
-
-	/** The zone of a garden abroad: the knowledge base's calendars cover Italy only. */
-	public static final String OUTSIDE_ITALY = "OUTSIDE_ITALY";
-
-	static String zoneOf(double latitude) {
-		return latitude >= 44.0 ? "NORD" : latitude >= 41.5 ? "CENTRO" : "SUD";
-	}
-
-	/**
 	 * The plots of one garden that answer to a name (#55), ignoring case; a unique
 	 * partial match ("B" for "Bed B") also works. Only that garden is looked at: the same
 	 * name in another garden is not a match. Several plots matching is reported, never

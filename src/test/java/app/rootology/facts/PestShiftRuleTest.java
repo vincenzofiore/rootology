@@ -29,7 +29,7 @@ class PestShiftRuleTest {
 
 	private static List<InferredWindow> at(double latitude, double longitude, Integer altitude) {
 		SiteProfile profile = CELLS.nearest(latitude, longitude)
-			.map(cell -> FrostSeasonRule.profile(cell, altitude, null))
+			.map(cell -> FrostSeasonRule.profile(cell, altitude))
 			.orElseThrow();
 		return FrostShiftRule.infer(CURATED, GROUPS, profile);
 	}
@@ -110,9 +110,8 @@ class PestShiftRuleTest {
 		// A window the site does not derive leaves the row curated: the crop's only
 		// window is a winter harvest,
 		// which this site does not derive at all.
-		WindowRow winterHarvest = new WindowRow("tomato", "CENTRO", "HARVEST", 11, 12, "", "rootology-editorial",
-				false);
-		SiteProfile cold = new SiteProfile(null, 45.1, 7.7, 243, 205, 0.98, 96, 313, 4, 10, null,
+		WindowRow winterHarvest = new WindowRow("tomato", "HARVEST", 11, 12, "", "rootology-editorial", false);
+		SiteProfile cold = new SiteProfile(false, 45.1, 7.7, 243, 205, 0.98, 96, 313, 4, 10, null,
 				SiteProfile.Correction.APPLIED, List.of("agera5"));
 
 		PestShiftRule.Shifted row = PestShiftRule.shift("tomato", 5, 9, List.of(winterHarvest),

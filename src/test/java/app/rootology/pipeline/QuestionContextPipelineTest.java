@@ -91,7 +91,6 @@ class QuestionContextPipelineTest extends PipelineContext {
 		assertThat(grownNorth.answer().context().gardenName()).isEqualTo("Orto di Milano");
 		// Each garden's own climate profile, and so its calendar; both are in the same
 		// cell as Vasto's days.
-		assertThat(sownNorth.answer().context().zone()).isNull();
 		assertThat(sownNorth.answer().context().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.GARDEN);
 		assertThat(sownNorth.answer().answer()).containsExactlyInAnyOrder("FEBRUARY", "MARCH", "APRIL", "MAY");
 		assertThat(sownSouth.answer().context().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.GARDEN);
@@ -99,7 +98,7 @@ class QuestionContextPipelineTest extends PipelineContext {
 	}
 
 	@Test
-	void theForecastIsTheRunsGardenAndTheQuestionWinsOnTheZone() {
+	void theForecastAndTheCalendarStayTheGardensWhenTheQuestionNamesAPartOfTheCountry() {
 		long space = spaceOf("ctx-weather");
 		long north = garden(space, "ctx-weather", "Orto di Milano", "45.46", "9.19");
 		doReturn(java.util.Optional.empty()).when(weatherService).around(any(), any(), any());
@@ -107,18 +106,15 @@ class QuestionContextPipelineTest extends PipelineContext {
 		var centre = ask("ctx-weather", space, north, "Cosa semino adesso?",
 				new Intent(QueryKind.SOW_NOW, null, null, "it"));
 		var south = ask("ctx-weather", space, north, "Cosa semino adesso al sud?",
-				new Intent(QueryKind.SOW_NOW, null, null, "it", "SUD", null));
+				new Intent(QueryKind.SOW_NOW, null, null, "it", null, null, "al sud"));
 
-		// The forecast is the run's garden's; a question naming another zone keeps it and
-		// says so.
+		// "Al sud" has no calendar of its own (#148): the garden answers, and says so.
 		verify(weatherService, org.mockito.Mockito.times(2)).around(new BigDecimal("45.46"), new BigDecimal("9.19"),
 				null);
-		assertThat(centre.answer().context().zone()).isNull();
 		assertThat(centre.answer().context().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.GARDEN);
-		assertThat(south.answer().context().zone()).isEqualTo("SUD");
-		assertThat(south.answer().context().zoneFrom()).isEqualTo(ContextSnapshot.ZoneFrom.QUESTION);
-		assertThat(south.answer().context().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.QUESTION);
-		assertThat(south.answer().notes()).extracting(Note::kind).contains(Note.Kind.ZONE_OF_QUESTION);
+		assertThat(south.answer().context().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.GARDEN);
+		assertThat(south.answer().answer()).isEqualTo(centre.answer().answer());
+		assertThat(south.answer().notes()).extracting(Note::kind).contains(Note.Kind.BROAD_PLACE);
 	}
 
 	/**
@@ -280,7 +276,7 @@ class QuestionContextPipelineTest extends PipelineContext {
 		whenCreateObject(prompt -> prompt.contains("Question: " + text + "\n")
 				&& prompt.contains("\"Orto sul tetto\", \"Orto sul mare\"")
 				&& prompt.contains("The plots of the current garden: \"Aiuola A\""), Intent.class)
-			.thenReturn(new Intent(QueryKind.GROWING_NOW, null, null, "it", null, null, "orto sul mare"));
+			.thenReturn(new Intent(QueryKind.GROWING_NOW, null, null, "it", null, "orto sul mare"));
 
 		var run = pipeline.askKnowledgeBase(new Question("ask", text), new RunContext(space, roof, "ctx-other"));
 

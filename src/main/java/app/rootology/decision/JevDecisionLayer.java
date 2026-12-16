@@ -308,9 +308,6 @@ public class JevDecisionLayer implements DecisionLayer {
 	static Map<String, Object> intent(Intent intent) {
 		Map<String, Object> map = ordered("kind", intent.kind(), "subject", intent.subject(), "season",
 				intent.season());
-		if (intent.zone() != null) {
-			map.put("zone", intent.zone());
-		}
 		if (intent.month() != null) {
 			map.put("month", intent.month());
 		}
@@ -431,8 +428,8 @@ public class JevDecisionLayer implements DecisionLayer {
 
 	/**
 	 * Where the knowledge base's calendar facts apply (#62): the site of the question, a
-	 * garden's climate profile or a zone's reference site, and they are complete for it,
-	 * so a missing crop or month is a no.
+	 * garden's climate profile or Vasto's, and they are complete for it, so a missing
+	 * crop or month is a no.
 	 */
 	static final String SITE = "The calendar facts are already those of the question's site, with its frost "
 			+ "dates taken into account.";

@@ -123,7 +123,7 @@ class AskChoiceTest {
 		view.choice().chips().getFirst().click();
 
 		verify(stub).continueWith(any(Question.class),
-				eq(new Intent(QueryKind.SOWING_TIME, "tomato", null, "it", null, null, null)), any(RunContext.class),
+				eq(new Intent(QueryKind.SOWING_TIME, "tomato", null, "it", null, null)), any(RunContext.class),
 				eq(TORINO));
 		assertThat(view.choice().showing()).as("the choice is done").isFalse();
 		assertThat(view.asking()).isFalse();

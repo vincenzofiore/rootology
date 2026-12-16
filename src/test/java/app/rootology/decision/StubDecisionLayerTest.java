@@ -18,8 +18,8 @@ class StubDecisionLayerTest {
 				Reading.inferred(new Fact("Lattuga", "avoidNow", "frost"), "frost-risk-v1",
 						List.of("met-norway", "fao-ecocrop"))));
 
-		Decision decision = new StubDecisionLayer()
-			.decide(new Intent(QueryKind.SOW_NOW, null, null, "it", "CENTRO", "NOVEMBER"), facts);
+		Decision decision = new StubDecisionLayer().decide(new Intent(QueryKind.SOW_NOW, null, null, "it", "NOVEMBER"),
+				facts);
 
 		assertThat(decision.answer()).containsExactly("Aglio");
 		assertThat(decision.reason()).contains("frost");

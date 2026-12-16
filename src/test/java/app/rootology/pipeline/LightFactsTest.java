@@ -85,7 +85,7 @@ class LightFactsTest {
 	private QuestionContext context(RunContext run, QueryKind kind, String plotName, String month) {
 		return new ContextResolver(spaces, gardens, cells, new app.rootology.garden.GardenClimate(cells), geoNames,
 				clock)
-			.resolve(new Intent(kind, plotName, null, "it", null, month), run);
+			.resolve(new Intent(kind, plotName, null, "it", month), run);
 	}
 
 	/**

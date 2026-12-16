@@ -81,11 +81,10 @@ central-Italy windows to a garden's own frost dates. The groups were approved by
 | OVERWINTER | Spinach, lamb's lettuce, broad bean, pea, garlic, onion, artichoke, strawberry, rosemary, sage | Autumn sowings move one month earlier at most; spring sowings behave as HARDY; spring harvests start later only where the first safe month is after April. |
 | LONG | Lettuce, rocket, radish, carrot, chard, parsley | The sowing starts at the first safe month minus one and ends a month before the last safe month; the harvest starts with the sowing and ends by that month. |
 
-The CENTRO rows of `sowing-windows.csv` are **Vasto's** own windows (42.1/14.7, no altitude correction:
-last frost 16 February, no autumn frost). They are the base of the derivation, not "the garden's zone":
-the app derives every garden's windows from its own climate profile, and only a zone named in the question
-uses that zone's reference site (NORD = Milan, CENTRO = Vasto, SUD = Palermo). The curated NORD row
-(broad bean, February) applies only when the question names NORD.
+The rows of `sowing-windows.csv` are **Vasto's** own windows (42.1/14.7, no altitude correction: last frost
+16 February, no autumn frost). They are the base of the derivation: the app derives every other site's windows
+from its own climate profile. The one row for the north (broad bean, February) was removed with the Italian
+zones (#148): it only answered questions that named the north.
 
 ## Annual crops added on 2026-11-18 (#139)
 
@@ -137,7 +136,7 @@ editorial, to be reviewed by the owner:
 ### Citrus (2026-11-20)
 
 Five citrus in a new family, Rutaceae, all `TENDER` (planted in spring after the frosts), with a pruning window
-(`PRUNE`, "Quando si pota il limone?", question kind `PRUNING_TIME`). Months for CENTRO (Vasto), editorial:
+(`PRUNE`, "Quando si pota il limone?", question kind `PRUNING_TIME`). Months for Vasto, editorial:
 
 | Crop | Wikidata | ECOCROP | Planting | Harvest | Pruning | Frost hardiness |
 |---|---|---|---|---|---|---|
@@ -156,7 +155,7 @@ harvests (`frost-shift-v1`), so those questions wait for a person.
 
 Seven perennial herbs, planted in spring or autumn (`OVERWINTER`, like rosemary and sage) except marjoram, which is
 tender. A pruning window only where there is a real gesture to remember; for marjoram and chives a pruning
-question waits for a person. Months for CENTRO (Vasto), editorial:
+question waits for a person. Months for Vasto, editorial:
 
 | Crop | Wikidata | ECOCROP | Planting | Harvest | Pruning | Frost hardiness |
 |---|---|---|---|---|---|---|
@@ -175,7 +174,7 @@ suite's own graph, which never sees this catalog.
 ### Berries (2026-11-21)
 
 Eight berry shrubs, all `OVERWINTER`, planted in autumn or at the end of winter, with two new families (Ericaceae,
-Grossulariaceae). Months for CENTRO (Vasto), editorial:
+Grossulariaceae). Months for Vasto, editorial:
 
 | Crop | Wikidata | ECOCROP | Planting | Harvest | Pruning | Frost hardiness |
 |---|---|---|---|---|---|---|

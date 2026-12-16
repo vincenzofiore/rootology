@@ -11,13 +11,12 @@ import java.util.stream.Collectors;
 
 /**
  * The sowing, planting and harvest windows of a site (#62): the curated central-Italy
- * windows of Vasto, moved by {@link FrostShiftRule} to the site's own frost dates, plus
- * the curated NORD or SUD rows when the question names that zone. Nothing is read from
- * Neo4j: the calendars are a rule on the curated files.
+ * windows of Vasto, moved by {@link FrostShiftRule} to the site's own frost dates.
+ * Nothing is read from Neo4j: the calendars are a rule on the curated files.
  *
  * <p>
- * A garden's profile applies to every garden with coordinates, CENTRO included: the
- * curated CENTRO rows are Vasto's, the base of the derivation, not "the garden's zone".
+ * A garden's profile applies to every garden with coordinates, in central Italy too: the
+ * curated rows are Vasto's, the base of the derivation, not those of an area.
  */
 @org.springframework.stereotype.Component
 public class ClimateWindows {
@@ -45,28 +44,30 @@ public class ClimateWindows {
 		this.groups = crops.all().stream().collect(Collectors.toMap(Crop::id, Crop::frostGroup));
 	}
 
-	/**
-	 * The windows of a crop at a site, curated ones for a named NORD or SUD zone
-	 * included.
-	 */
+	/** The windows of a crop at a site. */
 	public List<ClimateWindow> windows(String cropId, SiteProfile site) {
 		return windows(site).stream().filter(w -> w.window().cropId().equals(cropId)).toList();
 	}
 
 	/**
-	 * Every window of a site, by crop and activity: the derived ones, then the curated
-	 * rows of a named zone.
+	 * Every window of a site: the curated rows at Vasto itself, which are its own and not
+	 * an inference, the derived ones anywhere else.
 	 */
 	public List<ClimateWindow> windows(SiteProfile site) {
-		return all(site);
+		if (site == null) {
+			return List.of();
+		}
+		if (site.reference()) {
+			return curated.stream().map(w -> new ClimateWindow(w, false)).toList();
+		}
+		return derivedWindows(site).stream().map(i -> new ClimateWindow(i.window(), true)).toList();
 	}
 
 	/**
-	 * The curated CENTRO windows, the calendars a rule such as pest-shift-v1 moves
-	 * (#162).
+	 * The curated windows, the calendars a rule such as pest-shift-v1 moves (#162).
 	 */
 	public List<WindowRow> curatedWindows() {
-		return curated.stream().filter(w -> w.zone().equals("CENTRO")).toList();
+		return curated;
 	}
 
 	/**
@@ -110,7 +111,7 @@ public class ClimateWindows {
 			return List.of();
 		}
 		boolean italian = "it".equalsIgnoreCase(language);
-		List<ClimateWindow> all = all(site);
+		List<ClimateWindow> all = windows(site);
 		List<SourcedFact> facts = new ArrayList<>();
 		for (Crop crop : crops.all()) {
 			// Service plants and green manures are not food (#140): their own calendar
@@ -131,37 +132,6 @@ public class ClimateWindows {
 			}
 		}
 		return KnowledgeGraph.dedup(facts);
-	}
-
-	/**
-	 * Every window of the site: the derived ones, then the curated rows of a zone named
-	 * in the question.
-	 */
-	private List<ClimateWindow> all(SiteProfile site) {
-		if (site == null) {
-			return List.of();
-		}
-		if ("CENTRO".equals(site.zone())) {
-			// Vasto itself: the curated rows are its own windows, not an inference.
-			return curated.stream()
-				.filter(w -> w.zone().equals("CENTRO"))
-				.map(w -> new ClimateWindow(w, false))
-				.toList();
-		}
-		List<WindowRow> declared = site.zone() == null ? List.of()
-				: curated.stream().filter(w -> w.zone().equals(site.zone())).toList();
-		Set<String> declaredKeys = declared.stream()
-			.map(w -> w.cropId() + "|" + w.activity())
-			.collect(Collectors.toSet());
-		List<ClimateWindow> windows = new ArrayList<>();
-		// A curated row of the zone named in the question wins over the derived window of
-		// the same crop and activity.
-		FrostShiftRule.infer(curated, groups, site)
-			.stream()
-			.filter(i -> !declaredKeys.contains(i.window().cropId() + "|" + i.window().activity()))
-			.forEach(i -> windows.add(new ClimateWindow(i.window(), true)));
-		declared.forEach(w -> windows.add(new ClimateWindow(w, false)));
-		return windows;
 	}
 
 	/**

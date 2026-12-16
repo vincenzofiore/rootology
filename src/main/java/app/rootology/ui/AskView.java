@@ -593,7 +593,7 @@ public class AskView extends VerticalLayout implements HasDynamicTitle, BeforeEn
 			parts.add(garden.name());
 			if (garden.latitude() != null && garden.longitude() != null) {
 				cells.nearest(garden.latitude().doubleValue(), garden.longitude().doubleValue())
-					.map(cell -> FrostSeasonRule.profile(cell, garden.elevationM(), null))
+					.map(cell -> FrostSeasonRule.profile(cell, garden.elevationM()))
 					.ifPresent(profile -> parts.add(profile.lastFrostDay() == null
 							? getTranslation("context.climate.none") : getTranslation("ask.context.lastfrost",
 									ClimateText.frost(profile.lastFrostDay(), this::getTranslation, locale))));

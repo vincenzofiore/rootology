@@ -38,6 +38,17 @@ class NoteAndReasonTextTest {
 	}
 
 	@Test
+	void aPartOfACountryIsToldUnderTheAnswerAndTheOldZoneNotesStayReadable() {
+		Note broad = Note.of(Note.Kind.BROAD_PLACE, "al nord", "Orto Roma");
+		Note old = Note.of(Note.Kind.ZONE_OF_QUESTION, "NORD", "CENTRO");
+
+		assertThat(NoteText.text(broad, italian, Locale.ITALIAN)).isEqualTo("«al nord» è troppo ampio per un "
+				+ "calendario: ho risposto per Orto Roma. Per un altro posto, scrivi il nome della città.");
+		assertThat(NoteText.actionable(broad)).as("not hidden under \"Why this answer?\"").isTrue();
+		assertThat(NoteText.text(old, italian, Locale.ITALIAN)).contains("NORD", "CENTRO");
+	}
+
+	@Test
 	void frostAndBlightNotesUseOurOwnDrawingsTheOthersStayOnVaadinIcons() {
 		Component frost = NoteText.icon(Note.of(Note.Kind.FROST_EXCLUDED, "frost-risk-v1", "Pisello"));
 		Component blight = NoteText.icon(Note.of(Note.Kind.SMITH_PERIOD, "2026-11-06", "Pomodoro", "rule", ""));

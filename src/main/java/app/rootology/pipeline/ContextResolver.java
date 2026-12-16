@@ -6,7 +6,6 @@ import app.rootology.decision.Note;
 import app.rootology.decision.QueryKind;
 import app.rootology.facts.ClimateCells;
 import app.rootology.facts.FrostSeasonRule;
-import app.rootology.facts.ReferenceSite;
 import app.rootology.facts.SiteProfile;
 import app.rootology.garden.GardenClimate;
 import app.rootology.garden.GardenService;
@@ -38,12 +37,11 @@ import java.util.Map;
  *
  * <p>
  * A calendar question gets a climate profile: a place named in the question, otherwise
- * the reference site of a zone it names, otherwise the run's garden's own profile from
- * its coordinates and altitude, otherwise the default (Vasto, CENTRO). The profile
- * applies to every garden with coordinates, CENTRO included: the curated windows are
- * Vasto's, the base of the derivation, not "the garden's zone". A garden abroad with a
- * profile gets its derived windows and the {@code WINDOWS_FROM_CLIMATE} note;
- * {@code OUTSIDE_ITALY} stays only for a garden abroad with no profile.
+ * the run's garden's own profile from its coordinates and altitude, otherwise the default
+ * (Vasto). A part of a country ("al nord", #148) has no climate of its own: inside a
+ * garden the garden answers, with a note; outside, the person picks a place. A garden
+ * abroad with a profile gets its derived windows and the {@code WINDOWS_FROM_CLIMATE}
+ * note.
  *
  * <p>
  * A garden or place the question names (#57, #107: {@code Intent.garden},
@@ -62,11 +60,11 @@ import java.util.Map;
 class ContextResolver {
 
 	/**
-	 * The kinds that read the Italian calendars: only these get a climate profile and a
-	 * month.
+	 * The kinds that read the calendars: only these get a climate profile and a month.
 	 */
-	static final java.util.Set<QueryKind> NEEDS_ZONE = java.util.Set.of(QueryKind.SOWING_TIME, QueryKind.HARVEST_TIME,
-			QueryKind.PRUNING_TIME, QueryKind.SOW_NOW, QueryKind.SOW_IN_PLOT, QueryKind.PROPOSE_IN_AREA);
+	static final java.util.Set<QueryKind> NEEDS_CLIMATE = java.util.Set.of(QueryKind.SOWING_TIME,
+			QueryKind.HARVEST_TIME, QueryKind.PRUNING_TIME, QueryKind.SOW_NOW, QueryKind.SOW_IN_PLOT,
+			QueryKind.PROPOSE_IN_AREA);
 
 	/** The kinds a place named in the question applies to (#107). */
 	static final java.util.Set<QueryKind> NEEDS_PLACE = java.util.Set.of(QueryKind.SOWING_TIME, QueryKind.HARVEST_TIME,
@@ -222,7 +220,8 @@ class ContextResolver {
 		QuestionContext.Choice choice = null;
 		// A garden the question names wins over the page's (#57), only for the kinds a
 		// garden changes.
-		if (intent.garden() != null && (NEEDS_ZONE.contains(intent.kind()) || NEEDS_GARDEN.contains(intent.kind()))) {
+		if (intent.garden() != null
+				&& (NEEDS_CLIMATE.contains(intent.kind()) || NEEDS_GARDEN.contains(intent.kind()))) {
 			var named = gardens.gardenNamed(run.spaceId(), run.startedBy(), intent.garden());
 			if (named.found()) {
 				garden = named.garden();
@@ -278,6 +277,14 @@ class ContextResolver {
 				// The person already chose it: no lookup, and no question again (#107).
 				place = chosenPlace;
 			}
+			else if (BroadArea.named(intent.place())) {
+				if (garden != null) {
+					notes.add(Note.of(Note.Kind.BROAD_PLACE, intent.place(), garden.name()));
+				}
+				else {
+					choice = QuestionContext.Choice.place(QuestionContext.Choice.Why.MISSING, gardenTowns(run));
+				}
+			}
 			else if (intent.place() != null) {
 				PlaceLookup lookup = lookup(intent.place(), effective.languageOrDefault());
 				switch (lookup.outcome()) {
@@ -298,9 +305,9 @@ class ContextResolver {
 					}
 				}
 			}
-			else if (garden == null && effective.zone() == null) {
-				// No place, no zone and no garden: the calendars need a place, the person
-				// picks one (#107).
+			else if (garden == null) {
+				// No place and no garden: the calendars need a place, the person picks
+				// one (#107).
 				choice = QuestionContext.Choice.place(QuestionContext.Choice.Why.MISSING, gardenTowns(run));
 			}
 		}
@@ -308,28 +315,20 @@ class ContextResolver {
 			return new QuestionContext(run.spaceId(), 0, effective, null, null, null, null, null, notes, choice, null,
 					false, zone);
 		}
-		if (place != null && effective.zone() != null) {
-			// The place wins over the zone the question also names: the zone plays no
-			// part (#107).
-			effective = effective.withZoneAndMonth(null, effective.month());
-		}
 
 		SiteProfile climate = null;
 		ContextSnapshot.ClimateFrom climateFrom = null;
-		if (NEEDS_ZONE.contains(intent.kind()) && !gone) {
+		if (NEEDS_CLIMATE.contains(intent.kind()) && !gone) {
 			if (place != null) {
 				climate = placeProfile(place);
 				climateFrom = climate == null ? null : ContextSnapshot.ClimateFrom.PLACE;
 				if (climate == null) {
-					// No cell within reach: abroad the calendars do not cover the place,
-					// in Italy it has no
-					// profile at all (#62, #107).
-					notes.add(Note.of(abroad(place) ? Note.Kind.OUTSIDE_ITALY : Note.Kind.NO_CLIMATE_PROFILE));
+					// No cell within reach (#62, #107).
+					notes.add(Note.of(Note.Kind.NO_CLIMATE_PROFILE));
 				}
 				else {
 					altitudeNote(climate, notes);
 					if (abroad(place)) {
-						// The calendar is the place's own, not an Italian zone's (#62).
 						notes.add(Note.of(Note.Kind.WINDOWS_FROM_CLIMATE));
 					}
 				}
@@ -340,22 +339,17 @@ class ContextResolver {
 				}
 			}
 			else {
-				SiteProfile profile = climate(effective.zone(), garden);
+				SiteProfile profile = climate(garden);
 				climate = profile;
-				climateFrom = profile == null ? null
-						: intent.zone() != null ? ContextSnapshot.ClimateFrom.QUESTION : profile.fromGarden()
-								? ContextSnapshot.ClimateFrom.GARDEN : ContextSnapshot.ClimateFrom.DEFAULT;
+				climateFrom = climateFrom(profile);
 				if (profile == null) {
-					// No profile: abroad the calendars do not cover the place at all
-					// (#30), in Italy the
-					// position has no cell within reach and the question has no windows
-					// to use (#62).
-					notes.add(Note.of(abroad(garden) ? Note.Kind.OUTSIDE_ITALY : Note.Kind.NO_CLIMATE_PROFILE));
+					// The position has no cell within reach, or a garden abroad has no
+					// coordinates: no windows to use (#62).
+					notes.add(Note.of(Note.Kind.NO_CLIMATE_PROFILE));
 				}
 				else if (profile.fromGarden()) {
 					altitudeNote(profile, notes);
 					if (abroad(garden)) {
-						// The calendar is the garden's own, not an Italian zone's (#62).
 						notes.add(Note.of(Note.Kind.WINDOWS_FROM_CLIMATE));
 					}
 				}
@@ -365,18 +359,8 @@ class ContextResolver {
 			// A pest question has no calendar, but its months follow the crop's own
 			// calendar at the
 			// garden's site (#162): the profile is read, with no note about windows.
-			climate = climate(null, garden);
-			climateFrom = climate == null ? null
-					: climate.fromGarden() ? ContextSnapshot.ClimateFrom.GARDEN : ContextSnapshot.ClimateFrom.DEFAULT;
-		}
-
-		boolean asksZone = NEEDS_ZONE.contains(intent.kind());
-		String gardenZone = garden == null ? null : GardenService.zone(garden).orElse(null);
-		if (asksZone && place == null && intent.zone() != null && gardenZone != null
-				&& !intent.zone().equals(gardenZone)) {
-			// The question wins and the person is told both zones; the calendars read the
-			// named zone's site (#55).
-			notes.add(Note.of(Note.Kind.ZONE_OF_QUESTION, intent.zone(), gardenZone));
+			climate = climate(garden);
+			climateFrom = climateFrom(climate);
 		}
 
 		QuestionContext.Plot plot = null;
@@ -398,8 +382,7 @@ class ContextResolver {
 		// reason say it instead.
 		ContextSnapshot snapshot = gone ? null : new ContextSnapshot(
 				spaces.spaceName(run.spaceId(), run.startedBy()).orElse(null), garden == null ? null : garden.name(),
-				effective.zone(), intent.zone() != null && place == null ? ContextSnapshot.ZoneFrom.QUESTION : null,
-				effective.month(), monthFrom(intent.month(), effective.month()), plotName(plot),
+				null, null, effective.month(), monthFrom(intent.month(), effective.month()), plotName(plot),
 				climate == null ? null : climate.lastFrostDay(), climate == null ? null : climate.firstFrostDay(),
 				climateFrom, place == null ? null : place.name());
 		return new QuestionContext(run.spaceId(), garden == null ? 0 : garden.id(), effective, plot,
@@ -408,16 +391,17 @@ class ContextResolver {
 				climate, snapshot, refusal, notes, null, place, false, zone);
 	}
 
+	private static ContextSnapshot.ClimateFrom climateFrom(SiteProfile profile) {
+		return profile == null ? null
+				: profile.fromGarden() ? ContextSnapshot.ClimateFrom.GARDEN : ContextSnapshot.ClimateFrom.DEFAULT;
+	}
+
 	/**
-	 * The climate profile of a calendar question: a zone named in the question uses its
-	 * reference site; otherwise the run's garden uses its own cell and altitude;
-	 * otherwise the default is Vasto. Null when the question names an unknown zone, or a
-	 * garden abroad has no cell within reach.
+	 * The climate profile of a calendar question with no place: the run's garden's own
+	 * cell and altitude, otherwise Vasto. Null when the garden has no cell within reach,
+	 * or is abroad with no coordinates.
 	 */
-	private SiteProfile climate(String askedZone, GardenSummary garden) {
-		if (askedZone != null) {
-			return ReferenceSite.of(askedZone).map(site -> site.profile(cells)).orElse(null);
-		}
+	private SiteProfile climate(GardenSummary garden) {
 		if (garden != null && garden.latitude() != null && garden.longitude() != null) {
 			return sites.profile(garden).orElse(null);
 		}
@@ -440,7 +424,7 @@ class ContextResolver {
 		}
 		Integer metres = altitude;
 		return cells.nearest(place.latitude().doubleValue(), place.longitude().doubleValue())
-			.map(cell -> FrostSeasonRule.profile(cell, metres, null))
+			.map(cell -> FrostSeasonRule.profile(cell, metres))
 			.orElse(null);
 	}
 
@@ -599,11 +583,10 @@ class ContextResolver {
 	/**
 	 * The month: the current month in Italy for the kinds that need one, so the pest
 	 * months work abroad too (#58); sowing and harvest windows keep no month unless the
-	 * question names one. A calendar question carries no zone by itself: the climate
-	 * profile says where its windows come from (#62).
+	 * question names one. The climate profile says where the windows come from (#62).
 	 */
 	static Intent defaults(Intent intent, Month currentMonth) {
-		if (!NEEDS_ZONE.contains(intent.kind()) && !NEEDS_MONTH.contains(intent.kind())) {
+		if (!NEEDS_CLIMATE.contains(intent.kind()) && !NEEDS_MONTH.contains(intent.kind())) {
 			return intent;
 		}
 		String month = intent.month();
@@ -611,11 +594,7 @@ class ContextResolver {
 				&& intent.kind() != QueryKind.HARVEST_TIME && intent.kind() != QueryKind.PRUNING_TIME) {
 			month = currentMonth.name();
 		}
-		// A kind that reads no zone (a pest question, #58) carries none, so nothing shows
-		// a zone that
-		// played no part in the answer.
-		String zone = NEEDS_ZONE.contains(intent.kind()) ? intent.zone() : null;
-		return intent.withZoneAndMonth(zone, month);
+		return intent.withMonth(month);
 	}
 
 }

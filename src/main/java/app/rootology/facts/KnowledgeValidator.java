@@ -25,7 +25,6 @@ import java.util.stream.Collectors;
  */
 public final class KnowledgeValidator {
 
-	static final Set<String> ZONES = Set.of("NORD", "CENTRO", "SUD");
 	static final Set<String> ACTIVITIES = Set.of("SOW", "SOW_SEEDBED", "TRANSPLANT", "PLANT", "HARVEST", "PRUNE");
 	static final Set<String> RELATIONS = Set.of("COMPANION", "ANTAGONIST");
 	static final Set<String> EVIDENCE = Set.of("study", "extension", "traditional");
@@ -87,7 +86,6 @@ public final class KnowledgeValidator {
 			String where = "window " + w.cropId() + " " + w.activity();
 			crop(crops, w.cropId(), where, problems);
 			source(sources, w.source(), where, problems);
-			oneOf(w.zone(), ZONES, where + ": zone", problems);
 			oneOf(w.activity(), ACTIVITIES, where + ": activity", problems);
 			month(w.fromMonth(), where, problems);
 			month(w.toMonth(), where, problems);

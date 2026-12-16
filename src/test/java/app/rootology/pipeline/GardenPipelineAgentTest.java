@@ -377,7 +377,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 	void pestRiskIsStillAnsweredWhenTheForecastIsMissing() {
 		String month = java.time.LocalDate.now(clock).getMonth().name();
 		whenCreateObject(prompt -> prompt.contains("Question: What threatens my garden now?"), Intent.class)
-			.thenReturn(new Intent(QueryKind.PEST_RISK, null, null, "en", null, month));
+			.thenReturn(new Intent(QueryKind.PEST_RISK, null, null, "en", month));
 
 		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", "What threatens my garden now?"),
 				withGarden("gpa-carl"));
@@ -423,18 +423,16 @@ class GardenPipelineAgentTest extends PipelineContext {
 				java.time.LocalDate.of(2026, 10, 1), null);
 		RunContext run = new RunContext(space.spaceId(), lyon.id(), "gpa-gina");
 		whenCreateObject(prompt -> prompt.contains("Question: What threatens my garden now?"), Intent.class)
-			.thenReturn(new Intent(QueryKind.PEST_RISK, null, null, "en", null, "NOVEMBER"));
+			.thenReturn(new Intent(QueryKind.PEST_RISK, null, null, "en", "NOVEMBER"));
 
 		GardenPipeline.Run asked = pipeline.askKnowledgeBase(new Question("ask", "What threatens my garden now?"), run);
 
-		// The pest months apply abroad too, so no calendar note and no zone in the
-		// context (#58).
+		// The pest months apply abroad too, so no calendar note (#58).
 		assertThat(asked.answer()).isNotNull();
 		assertThat(asked.answer().answer()).containsExactlyInAnyOrder("Grey mould", "Grey field slug",
 				"Lettuce downy mildew");
 		assertThat(asked.answer().notes()).extracting(app.rootology.decision.Note::kind)
 			.doesNotContain(app.rootology.decision.Note.Kind.OUTSIDE_ITALY);
-		assertThat(asked.answer().context().zone()).isNull();
 	}
 
 	@Test
@@ -664,29 +662,21 @@ class GardenPipelineAgentTest extends PipelineContext {
 	}
 
 	@Test
-	void sowingTimeUsesTheGardensOwnSiteOrTheZoneNamed() {
+	void sowingTimeUsesTheGardensOwnSite() {
 		whenCreateObject(prompt -> prompt.contains("Question: When do I sow tomato?"), Intent.class)
 			.thenReturn(Intent.of(QueryKind.SOWING_TIME, "tomato"));
-		whenCreateObject(prompt -> prompt.contains("Question: When do I sow tomato in the north?"), Intent.class)
-			.thenReturn(new Intent(QueryKind.SOWING_TIME, "tomato", null, "en", "NORD", null));
 
 		GardenPipeline.Run centre = pipeline.askKnowledgeBase(new Question("ask", "When do I sow tomato?"),
 				inVasto("gpa-rosa"));
-		GardenPipeline.Run north = pipeline.askKnowledgeBase(new Question("ask", "When do I sow tomato in the north?"),
-				signedIn("gpa-rosa"));
 
 		assertThat(centre.answer().answer()).containsExactlyInAnyOrder("FEBRUARY", "MARCH", "APRIL", "MAY");
 		assertThat(centre.answer().context().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.GARDEN);
-		// The NORD reference site is Milan: its own frost dates leave the tomato chain
-		// where Vasto has it.
-		assertThat(north.answer().answer()).containsExactlyInAnyOrder("FEBRUARY", "MARCH", "APRIL", "MAY");
-		assertThat(north.answer().context().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.QUESTION);
 	}
 
 	@Test
 	void sowNowListsTheCropsOfTheMonthInTheQuestionsLanguage() {
 		whenCreateObject(prompt -> prompt.contains("Question: Cosa posso seminare a marzo?"), Intent.class)
-			.thenReturn(new Intent(QueryKind.SOW_NOW, null, null, "it", null, "MARCH"));
+			.thenReturn(new Intent(QueryKind.SOW_NOW, null, null, "it", "MARCH"));
 
 		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", "Cosa posso seminare a marzo?"),
 				inVasto("gpa-sara"));
@@ -696,10 +686,9 @@ class GardenPipelineAgentTest extends PipelineContext {
 
 	@Test
 	void defaultsGiveTheCentreAndTheCurrentMonth() {
-		Intent now = ContextResolver.defaults(new Intent(QueryKind.SOW_NOW, null, null, "it", null, null),
+		Intent now = ContextResolver.defaults(new Intent(QueryKind.SOW_NOW, null, null, "it", null),
 				java.time.Month.NOVEMBER);
 
-		assertThat(now.zone()).as("no zone: the climate profile chooses the site").isNull();
 		assertThat(now.month()).isEqualTo("NOVEMBER");
 		assertThat(ContextResolver.defaults(Intent.of(QueryKind.COMPANIONS, "Tomato"), java.time.Month.NOVEMBER))
 			.isEqualTo(Intent.of(QueryKind.COMPANIONS, "Tomato"));
@@ -720,7 +709,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 	@Test
 	void pestRiskIsWhatThreatensWhatGrowsInTheMonth() {
 		whenCreateObject(prompt -> prompt.contains("Question: Which pests threaten my garden in August?"), Intent.class)
-			.thenReturn(new Intent(QueryKind.PEST_RISK, null, null, "en", null, "AUGUST"));
+			.thenReturn(new Intent(QueryKind.PEST_RISK, null, null, "en", "AUGUST"));
 
 		GardenPipeline.Run run = pipeline
 			.askKnowledgeBase(new Question("ask", "Which pests threaten my garden in August?"), withGarden("gpa-ugo"));
@@ -732,7 +721,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 	@Test
 	void sowInPlotUsesTheGardensZoneAndSkipsCropsAgainstRotation() {
 		whenCreateObject(prompt -> prompt.contains("Question: What can I sow in plot B in March?"), Intent.class)
-			.thenReturn(new Intent(QueryKind.SOW_IN_PLOT, "B", null, "en", null, "MARCH"));
+			.thenReturn(new Intent(QueryKind.SOW_IN_PLOT, "B", null, "en", "MARCH"));
 
 		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", "What can I sow in plot B in March?"),
 				withGarden("gpa-vera"));
@@ -747,7 +736,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 	@Test
 	void anUnknownPlotWaitsForAPerson() {
 		whenCreateObject(prompt -> prompt.contains("Question: What can I sow in plot Z?"), Intent.class)
-			.thenReturn(new Intent(QueryKind.SOW_IN_PLOT, "Z", null, "en", null, "MARCH"));
+			.thenReturn(new Intent(QueryKind.SOW_IN_PLOT, "Z", null, "en", "MARCH"));
 
 		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", "What can I sow in plot Z?"),
 				withGarden("gpa-walt"));
@@ -783,7 +772,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.doesNotContain("place:", "garden:", "The gardens:")
 			.endsWith("Question: Cosa semino nel davanzale?\n");
 		assertThat(emptySpace).as("a place is asked even with no names to show")
-			.contains("place: the town or place the question names", "zone stays null")
+			.contains("place: the town or place the question names", "A part of a country")
 			.doesNotContain("The gardens:")
 			.endsWith("Question: Cosa semino nel davanzale?\n");
 		assertThat(space)

@@ -27,9 +27,7 @@ class FrostSuitabilityRuleTest {
 
 	/** A garden's profile: the nearest cell, corrected for the altitude. */
 	private static SiteProfile garden(double latitude, double longitude, Integer altitude) {
-		return CELLS.nearest(latitude, longitude)
-			.map(cell -> FrostSeasonRule.profile(cell, altitude, null))
-			.orElseThrow();
+		return CELLS.nearest(latitude, longitude).map(cell -> FrostSeasonRule.profile(cell, altitude)).orElseThrow();
 	}
 
 	@Test
@@ -58,8 +56,8 @@ class FrostSuitabilityRuleTest {
 
 	@Test
 	void aKumquatSurvivesTheWinterInMilan() {
-		// Milan's reference cell is 45.5/9.2 at -6.8 °C, with no altitude correction.
-		SiteProfile milano = ReferenceSite.NORD.profile(CELLS);
+		// Milan's cell is 45.5/9.2 at -6.8 °C; without an altitude nothing is corrected.
+		SiteProfile milano = garden(45.46, 9.19, null);
 		assertThat(milano.winterMinimum()).isEqualTo(-6.8);
 
 		assertThat(FrostSuitabilityRule.of(KUMQUAT, milano, null).orElseThrow().verdict())
@@ -104,7 +102,7 @@ class FrostSuitabilityRuleTest {
 		// garden 38 m below it.
 		Crop borderline = crop("borderline", "PERENNIAL", -10.3);
 		ClimateCells.Cell cell = CELLS.nearest(45.07, 7.69).orElseThrow();
-		SiteProfile reference = FrostSeasonRule.reference(cell, "NORD");
+		SiteProfile reference = FrostSeasonRule.profile(cell, null);
 		assertThat(reference.winterMinimum()).isEqualTo(-10.4);
 		assertThat(FrostSuitabilityRule.of(borderline, reference, null).orElseThrow().verdict())
 			.isEqualTo(FrostSuitabilityRule.Verdict.NOT_IN_OPEN_GROUND);

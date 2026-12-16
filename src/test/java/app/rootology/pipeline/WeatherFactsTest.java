@@ -87,7 +87,7 @@ class WeatherFactsTest {
 	private QuestionContext context(RunContext run, app.rootology.decision.QueryKind kind, String month) {
 		ContextResolver resolver = new ContextResolver(spaces, gardens, cells,
 				new app.rootology.garden.GardenClimate(cells), geoNames, CLOCK);
-		return resolver.resolve(new app.rootology.decision.Intent(kind, null, null, "it", null, month), run);
+		return resolver.resolve(new app.rootology.decision.Intent(kind, null, null, "it", month), run);
 	}
 
 	/** Hourly from two days ago for a week, at this temperature and humidity. */
@@ -135,10 +135,10 @@ class WeatherFactsTest {
 
 		WeatherFacts.Result tunnel = facts()
 			.frost(resolver.resolve(new app.rootology.decision.Intent(app.rootology.decision.QueryKind.SOW_IN_PLOT,
-					"Tunnel", null, "it", null, "NOVEMBER"), run), SOWABLE);
+					"Tunnel", null, "it", "NOVEMBER"), run), SOWABLE);
 		WeatherFacts.Result bed = facts()
 			.frost(resolver.resolve(new app.rootology.decision.Intent(app.rootology.decision.QueryKind.SOW_IN_PLOT,
-					"Bed", null, "it", null, "NOVEMBER"), run), SOWABLE);
+					"Bed", null, "it", "NOVEMBER"), run), SOWABLE);
 
 		// Conservative (#85): the same exclusion as outdoors, with a note that the
 		// minimum is the outdoor one.

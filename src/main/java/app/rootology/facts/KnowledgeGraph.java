@@ -43,7 +43,7 @@ public class KnowledgeGraph {
 	static final Map<String, Set<Integer>> SEASONS = Map.of("SPRING", Set.of(3, 4, 5), "SUMMER", Set.of(6, 7, 8),
 			"AUTUMN", Set.of(9, 10, 11), "WINTER", Set.of(12, 1, 2));
 
-	private static final Set<String> LABELS = Set.of("Crop", "Family", "Organism", "Zone", "Source");
+	private static final Set<String> LABELS = Set.of("Crop", "Family", "Organism", "Window", "Source");
 
 	private final Driver driver;
 

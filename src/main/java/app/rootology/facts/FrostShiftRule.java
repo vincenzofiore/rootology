@@ -54,21 +54,19 @@ public final class FrostShiftRule {
 	}
 
 	/**
-	 * The windows of every CENTRO crop at a site. The map is crop id -> frost group;
-	 * every crop of the curated windows must have one (the validator checks it).
+	 * The windows of every crop at a site. The map is crop id -> frost group; every crop
+	 * of the curated windows must have one (the validator checks it).
 	 */
 	public static List<InferredWindow> infer(List<WindowRow> curated, Map<String, String> groups, SiteProfile site) {
-		List<WindowRow> rows = curated.stream().filter(w -> w.zone().equals("CENTRO")).toList();
 		List<InferredWindow> inferred = new ArrayList<>();
-		for (WindowRow row : rows) {
+		for (WindowRow row : curated) {
 			String group = groups.get(row.cropId());
 			if (group == null) {
 				throw new IllegalStateException("Crop " + row.cropId() + " has no frost group");
 			}
-			int[] derived = derive(row, rows, group, site);
+			int[] derived = derive(row, curated, group, site);
 			if (derived != null) {
-				String zone = site.zone() == null ? "GARDEN" : site.zone();
-				inferred.add(new InferredWindow(new WindowRow(row.cropId(), zone, row.activity(), month(derived[0]),
+				inferred.add(new InferredWindow(new WindowRow(row.cropId(), row.activity(), month(derived[0]),
 						month(derived[1]), row.note(), row.source(), false), row));
 			}
 		}

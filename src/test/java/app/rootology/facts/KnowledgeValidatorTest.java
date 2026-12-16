@@ -35,7 +35,7 @@ class KnowledgeValidatorTest {
 		assertThat(real.needs()).hasSize(113);
 		assertThat(real.pairs()).hasSize(66);
 		assertThat(real.organisms()).hasSize(24);
-		assertThat(real.windows()).hasSize(346);
+		assertThat(real.windows()).hasSize(345);
 		assertThat(real.controls()).hasSize(92);
 		assertThat(real.controls()).extracting(ControlRow::organismId)
 			.containsAll(real.organisms().stream().map(OrganismRow::id).toList());
@@ -121,7 +121,7 @@ class KnowledgeValidatorTest {
 	@Test
 	void refusesUnknownCropsSourcesAndOrganisms() {
 		var k = new CuratedKnowledge(real.sources(), real.crops(), real.needs(),
-				plus(real.windows(), new WindowRow("papaya", "CENTRO", "SOW", 3, 4, "", "rootology-editorial", false)),
+				plus(real.windows(), new WindowRow("papaya", "SOW", 3, 4, "", "rootology-editorial", false)),
 				plus(real.pairs(), new PairRow("tomato", "basil", "COMPANION", "x", "traditional", List.of("blog"))),
 				real.organisms(),
 				plus(real.hosts(), new HostRow("XXXXXX", "tomato", 5, 6, "", "rootology-editorial", false)),
@@ -165,8 +165,7 @@ class KnowledgeValidatorTest {
 	@Test
 	void refusesBadMonthsKindsAndCodes() {
 		var k = new CuratedKnowledge(real.sources(), real.crops(), real.needs(),
-				plus(real.windows(),
-						new WindowRow("tomato", "CENTRO", "HARVEST", 13, 2, "", "rootology-editorial", false)),
+				plus(real.windows(), new WindowRow("tomato", "HARVEST", 13, 2, "", "rootology-editorial", false)),
 				real.pairs(), plus(real.organisms(), new OrganismRow("aphid", "x", "x", "x", "BIRD", "eppo-codes")),
 				real.hosts(), real.controls());
 

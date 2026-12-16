@@ -244,8 +244,8 @@ public class ProposalsView extends VerticalLayout implements HasDynamicTitle, Be
 				goals.stream().map(g -> getTranslation("proposals.goal." + g.name()).toLowerCase(locale())).toList());
 		String text = getTranslation("proposals.question", area.areaName(),
 				month.getDisplayName(TextStyle.FULL_STANDALONE, locale()), goalWords);
-		Intent intent = new Intent(QueryKind.PROPOSE_IN_AREA, area.areaName(), null, language, null, month.name(), null,
-				null, goals.stream().map(Goal::name).toList());
+		Intent intent = new Intent(QueryKind.PROPOSE_IN_AREA, area.areaName(), null, language, month.name(), null, null,
+				goals.stream().map(Goal::name).toList());
 		RunContext context = currentUser.runContext(spaceId, gardenId);
 		int asked = generation;
 		UI ui = UI.getCurrent();

@@ -103,12 +103,12 @@ class ChoiceCardTest {
 	void theLineNamesThePlaceTheQuestionCouldNotSettle() {
 		ChoiceCard card = card(searching(false));
 
-		card.show(run(new Intent(QueryKind.SOWING_TIME, "tomato", null, "it", null, null, null, "Xyzville"),
+		card.show(run(new Intent(QueryKind.SOWING_TIME, "tomato", null, "it", null, null, "Xyzville"),
 				choice(Choice.Kind.PLACE, Choice.Why.NOT_FOUND, List.of(TORINO), List.of())), "Domanda", space);
 		assertThat(card.line()).contains("ask.choice.place.notfound");
 
 		card.show(
-				run(new Intent(QueryKind.SOWING_TIME, "tomato", null, "it", null, null, null, "Sant’Angelo"),
+				run(new Intent(QueryKind.SOWING_TIME, "tomato", null, "it", null, null, "Sant’Angelo"),
 						choice(Choice.Kind.PLACE, Choice.Why.AMBIGUOUS, List.of(TORINO, PALERMO), List.of())),
 				"Domanda", space);
 		assertThat(card.line()).contains("ask.choice.place.ambiguous");

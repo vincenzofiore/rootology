@@ -29,14 +29,19 @@ public record Note(Kind kind, List<String> args) {
 		SMITH_PERIOD,
 		/** args: staleSince. */
 		NO_SMITH_PERIOD, FORECAST_UNAVAILABLE_FROST, FORECAST_UNAVAILABLE_RISK, NO_FORECAST_DAYS, NO_COORDINATES_FROST,
-		NO_COORDINATES_RISK, OUTSIDE_ITALY,
+		NO_COORDINATES_RISK,
+		/** No longer given (#148): kept to read the answers stored before. */
+		OUTSIDE_ITALY,
 		/** args: plot, crops (comma-separated), rule. */
 		LIGHT_IN_PLOT,
 		/** args: crops (comma-separated), rule. */
 		LIGHT_ANYWHERE,
 		/** args: crops (comma-separated). */
 		LIGHT_UNKNOWN,
-		/** args: the zone of the question, the zone of the garden. */
+		/**
+		 * args: the zone of the question, the zone of the garden. No longer given (#148):
+		 * kept to read the answers stored before.
+		 */
 		ZONE_OF_QUESTION,
 		/** The question was asked outside a garden: the defaults were used (#55). */
 		NO_GARDEN_DEFAULTS,
@@ -53,6 +58,11 @@ public record Note(Kind kind, List<String> args) {
 		 * instead (#107).
 		 */
 		PLACE_NOT_FOUND,
+		/**
+		 * args: the part of a country the question names ("al nord"), too broad for a
+		 * calendar, and the garden of the page used instead (#148).
+		 */
+		BROAD_PLACE,
 		/** args: the garden as asked (#57). */
 		GARDEN_NOT_FOUND,
 		/** args: plot as asked, garden. */
@@ -138,8 +148,8 @@ public record Note(Kind kind, List<String> args) {
 			case LIGHT_UNKNOWN -> "Light needs not known, not checked: " + arg(0) + ".";
 			case ZONE_OF_QUESTION -> "The question names zone " + arg(0) + ", but the garden is in zone " + arg(1)
 					+ ": the question's zone was used.";
-			case NO_GARDEN_DEFAULTS -> "The question was asked outside a garden: zone CENTRO and the current month "
-					+ "were used, and no garden's weather or plants were read.";
+			case NO_GARDEN_DEFAULTS -> "The question was asked outside a garden: the calendar of Vasto and the current "
+					+ "month were used, and no garden's weather or plants were read.";
 			case NO_GARDEN_FOR_QUESTION ->
 				"This question is about a garden: ask it from inside one of the space's " + "gardens.";
 			case GARDEN_GONE -> "The garden this page was opened in no longer exists: the question was not answered.";
@@ -147,6 +157,8 @@ public record Note(Kind kind, List<String> args) {
 				"The question names the garden " + arg(0) + ": it was answered for it, " + "not for " + arg(1) + ".";
 			case PLACE_OF_QUESTION -> "The question names the place " + arg(0) + ": the calendars are those of that "
 					+ "place, not of " + arg(1) + ".";
+			case BROAD_PLACE -> "\"" + arg(0) + "\" is too broad for a calendar: the answer is for " + arg(1)
+					+ ". For another place, name the town.";
 			case PLACE_NOT_FOUND -> "The place " + arg(0) + " named in the question was not found: the calendars "
 					+ "are those of " + arg(1) + ".";
 			case GARDEN_NOT_FOUND ->

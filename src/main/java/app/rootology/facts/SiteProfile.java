@@ -6,8 +6,8 @@ import java.util.Locale;
 /**
  * The climate profile of a site (#62): the nearest AgERA5 cell, the garden's altitude
  * when it is known, the frost dates corrected for altitude, and the two safe months the
- * window rule uses. A profile with a zone is a reference site named in the question
- * (NORD, CENTRO or SUD); a profile without one is a garden's.
+ * window rule uses. The reference profile is Vasto's, the site of the curated windows;
+ * every other one is a garden's or a place's.
  *
  * <p>
  * lastFrostDay and firstFrostDay are days of the year, null when the site has no such
@@ -15,7 +15,7 @@ import java.util.Locale;
  * altitude like the frost dates, or null when the cell has no value. The correction says
  * what the altitude did to the cell's dates, so the person can be told.
  */
-public record SiteProfile(String zone, double latitude, double longitude, int cellElevationM, Integer altitudeM,
+public record SiteProfile(boolean reference, double latitude, double longitude, int cellElevationM, Integer altitudeM,
 		double landFraction, Integer lastFrostDay, Integer firstFrostDay, int firstSafeMonth, int lastSafeMonth,
 		Double winterMinimum, Correction correction, List<String> sources) {
 
@@ -45,10 +45,10 @@ public record SiteProfile(String zone, double latitude, double longitude, int ce
 	}
 
 	/**
-	 * True for a garden's own profile, false for a reference site named in the question.
+	 * True for a garden's or a place's own profile, false for Vasto's, the default.
 	 */
 	public boolean fromGarden() {
-		return zone == null;
+		return !reference;
 	}
 
 	/** The cell as it is shown, for example "45.1/7.7". */

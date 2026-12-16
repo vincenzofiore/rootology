@@ -69,13 +69,15 @@ final class NoteText {
 	}
 
 	/**
-	 * What the person should act on (#83): a risk, or something only they can fix (the
-	 * garden's coordinates). Shown as a warning under the answer; every other note goes
-	 * under "Why this answer?".
+	 * What the person should act on (#83): a risk, something only they can fix (the
+	 * garden's coordinates, a town instead of "al nord", #148), or a position with no
+	 * calendar at all. Shown as a warning under the answer; every other note goes under
+	 * "Why this answer?".
 	 */
 	static boolean actionable(Note note) {
 		return tone(note) == Tone.RISK || note.kind() == Note.Kind.NO_COORDINATES_FROST
-				|| note.kind() == Note.Kind.NO_COORDINATES_RISK;
+				|| note.kind() == Note.Kind.NO_COORDINATES_RISK || note.kind() == Note.Kind.BROAD_PLACE
+				|| note.kind() == Note.Kind.NO_CLIMATE_PROFILE;
 	}
 
 	static Component icon(Note note) {
@@ -91,7 +93,7 @@ final class NoteText {
 			case ZONE_OF_QUESTION, NO_GARDEN_DEFAULTS -> VaadinIcon.COMPASS.create();
 			case GARDEN_GONE, NO_GARDEN_FOR_QUESTION, READ_THE_LABEL -> VaadinIcon.WARNING.create();
 			case GARDEN_OF_QUESTION, GARDEN_NOT_FOUND -> VaadinIcon.HOME_O.create();
-			case PLACE_OF_QUESTION, PLACE_NOT_FOUND -> VaadinIcon.MAP_MARKER.create();
+			case PLACE_OF_QUESTION, PLACE_NOT_FOUND, BROAD_PLACE -> VaadinIcon.MAP_MARKER.create();
 			case PLOT_NOT_FOUND, PLOT_AMBIGUOUS -> VaadinIcon.GRID.create();
 			default -> VaadinIcon.CLOUD_O.create();
 		};

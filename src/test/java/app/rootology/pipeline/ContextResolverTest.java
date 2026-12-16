@@ -70,8 +70,7 @@ class ContextResolverTest {
 	}
 
 	/**
-	 * A garden outside Italy: no zone of the knowledge base, and weather still from its
-	 * coordinates.
+	 * A garden outside Italy: calendars and weather still from its coordinates.
 	 */
 	private long gardenAbroad(String login, String name) {
 		long space = spaceOf(login);
@@ -80,39 +79,43 @@ class ContextResolverTest {
 			.id();
 	}
 
-	private static Intent sow(String zone, String month) {
-		return new Intent(QueryKind.SOW_NOW, null, null, "it", zone, month);
+	private static Intent sow(String month) {
+		return new Intent(QueryKind.SOW_NOW, null, null, "it", month);
 	}
 
-	private static Intent pestRisk(String zone) {
-		return new Intent(QueryKind.PEST_RISK, null, null, "it", zone, null);
+	private static Intent pestRisk() {
+		return new Intent(QueryKind.PEST_RISK, null, null, "it", null);
 	}
 
+	/**
+	 * "Al nord" has no climate of its own (#148): inside a garden the garden answers, and
+	 * says so; the place is never looked up.
+	 */
 	@Test
-	void theQuestionsZoneWinsOverTheGardensAndSaysBoth() {
+	void aPartOfACountryInAGardenIsAnsweredForTheGardenWithANote() {
 		long space = spaceOf("ctx-anna");
 		long garden = garden("ctx-anna", "Orto di Torino", "45.07", "7.68");
 
-		var context = resolver().resolve(sow("SUD", null), new RunContext(space, garden, "ctx-anna"));
+		var context = resolver().resolve(new Intent(QueryKind.SOW_NOW, null, null, "it", null, null, "al sud"),
+				new RunContext(space, garden, "ctx-anna"));
 
-		assertThat(context.intent().zone()).isEqualTo("SUD");
-		assertThat(context.snapshot().zone()).isEqualTo("SUD");
-		assertThat(context.snapshot().zoneFrom()).isEqualTo(ContextSnapshot.ZoneFrom.QUESTION);
-		assertThat(context.notes()).extracting(Note::kind).containsExactly(Note.Kind.ZONE_OF_QUESTION);
-		assertThat(context.notes().getFirst().english()).contains("SUD", "NORD");
+		assertThat(context.choice()).isNull();
+		assertThat(context.climate().fromGarden()).isTrue();
+		assertThat(context.snapshot().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.GARDEN);
+		assertThat(context.snapshot().hasPlace()).isFalse();
+		assertThat(context.notes()).contains(Note.of(Note.Kind.BROAD_PLACE, "al sud", "Orto di Torino"));
 	}
 
 	@Test
-	void withoutAZoneInTheQuestionTheGardensOwnClimateProfileIsUsed() {
+	void theGardensOwnClimateProfileIsUsed() {
 		long space = spaceOf("ctx-bea");
 		long garden = gardens
 			.saveGarden(space, "ctx-bea", null, "Orto di Torino", null, new BigDecimal("45.07"), new BigDecimal("7.68"),
 					"IT", 205)
 			.id();
 
-		var context = resolver().resolve(sow(null, null), new RunContext(space, garden, "ctx-bea"));
+		var context = resolver().resolve(sow(null), new RunContext(space, garden, "ctx-bea"));
 
-		assertThat(context.intent().zone()).as("no zone plays a part: the profile does").isNull();
 		assertThat(context.climate()).isNotNull();
 		assertThat(context.climate().fromGarden()).isTrue();
 		assertThat(context.snapshot().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.GARDEN);
@@ -127,8 +130,8 @@ class ContextResolverTest {
 		long space = spaceOf("ctx-carla");
 		long garden = garden("ctx-carla", "Orto", "41.90", "12.50");
 
-		var asked = resolver().resolve(sow(null, "MARCH"), new RunContext(space, garden, "ctx-carla"));
-		var byDefault = resolver().resolve(sow(null, null), new RunContext(space, garden, "ctx-carla"));
+		var asked = resolver().resolve(sow("MARCH"), new RunContext(space, garden, "ctx-carla"));
+		var byDefault = resolver().resolve(sow(null), new RunContext(space, garden, "ctx-carla"));
 
 		assertThat(asked.snapshot().month()).isEqualTo("MARCH");
 		assertThat(asked.snapshot().monthFrom()).isEqualTo(ContextSnapshot.MonthFrom.QUESTION);
@@ -142,13 +145,13 @@ class ContextResolverTest {
 		long located = garden("ctx-dino", "Con coordinate", "45.46", "9.19");
 		long unlocated = garden("ctx-dino", "Senza coordinate", null, null);
 
-		var withPlace = resolver().resolve(sow(null, null), new RunContext(space, located, "ctx-dino"));
-		var withoutPlace = resolver().resolve(sow(null, null), new RunContext(space, unlocated, "ctx-dino"));
+		var withPlace = resolver().resolve(sow(null), new RunContext(space, located, "ctx-dino"));
+		var withoutPlace = resolver().resolve(sow(null), new RunContext(space, unlocated, "ctx-dino"));
 
 		assertThat(withPlace.weather().latitude()).isEqualByComparingTo("45.46");
 		assertThat(withPlace.weather().longitude()).isEqualByComparingTo("9.19");
 		assertThat(withoutPlace.weather()).as("no coordinates, no weather").isNull();
-		assertThat(withoutPlace.climate().zone()).as("no latitude, the default site").isEqualTo("CENTRO");
+		assertThat(withoutPlace.climate().reference()).as("no latitude, the default site").isTrue();
 		assertThat(withoutPlace.snapshot().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.DEFAULT);
 	}
 
@@ -157,7 +160,7 @@ class ContextResolverTest {
 		long space = spaceOf("ctx-elio");
 		long garden = garden("ctx-elio", "Orto", null, null);
 
-		var context = resolver().resolve(new Intent(QueryKind.SOW_IN_PLOT, "aiuola b", null, "it", null, null),
+		var context = resolver().resolve(new Intent(QueryKind.SOW_IN_PLOT, "aiuola b", null, "it", null),
 				new RunContext(space, garden, "ctx-elio"));
 
 		assertThat(context.plot().outcome()).isEqualTo(QuestionContext.Plot.Outcome.FOUND);
@@ -171,9 +174,9 @@ class ContextResolverTest {
 		long space = spaceOf("ctx-fabio");
 		long garden = garden("ctx-fabio", "Orto", null, null);
 
-		var missing = resolver().resolve(new Intent(QueryKind.SOW_IN_PLOT, "Aiuola Z", null, "it", null, null),
+		var missing = resolver().resolve(new Intent(QueryKind.SOW_IN_PLOT, "Aiuola Z", null, "it", null),
 				new RunContext(space, garden, "ctx-fabio"));
-		var ambiguous = resolver().resolve(new Intent(QueryKind.SOW_IN_PLOT, "Aiuola", null, "it", null, null),
+		var ambiguous = resolver().resolve(new Intent(QueryKind.SOW_IN_PLOT, "Aiuola", null, "it", null),
 				new RunContext(space, garden, "ctx-fabio"));
 
 		assertThat(missing.refusal()).isEqualTo(ContextResolver.PLOT_REASON);
@@ -190,7 +193,7 @@ class ContextResolverTest {
 		long garden = garden("ctx-gino", "Orto sparito", "45.46", "9.19");
 		gardens.deleteGarden(space, "ctx-gino", garden);
 
-		var context = resolver().resolve(sow(null, null), new RunContext(space, garden, "ctx-gino"));
+		var context = resolver().resolve(sow(null), new RunContext(space, garden, "ctx-gino"));
 
 		assertThat(context.refusal()).isEqualTo(ContextResolver.GARDEN_GONE_REASON);
 		assertThat(context.notes()).extracting(Note::kind).containsExactly(Note.Kind.GARDEN_GONE);
@@ -204,7 +207,7 @@ class ContextResolverTest {
 		gardens.saveGarden(space, "ctx-ida", null, "Orto di Torino", "Torino", new BigDecimal("45.07"),
 				new BigDecimal("7.68"), "IT", 205);
 
-		var context = resolver().resolve(sow(null, null), new RunContext(space, 0, "ctx-ida"));
+		var context = resolver().resolve(sow(null), new RunContext(space, 0, "ctx-ida"));
 
 		assertThat(context.refusal()).isNull();
 		assertThat(context.choice()).isNotNull();
@@ -217,15 +220,15 @@ class ContextResolverTest {
 	}
 
 	@Test
-	void aZoneNamedInTheQuestionNeedsNoChoiceEvenAtTheSpaceLevel() {
+	void aPartOfACountryOutsideAGardenAsksWhichPlace() {
 		long space = spaceOf("ctx-zone-space");
 		garden("ctx-zone-space", "Orto", "45.46", "9.19");
 
-		var context = resolver().resolve(sow("SUD", null), new RunContext(space, 0, "ctx-zone-space"));
+		var context = resolver().resolve(new Intent(QueryKind.SOW_NOW, null, null, "it", null, null, "al sud"),
+				new RunContext(space, 0, "ctx-zone-space"));
 
-		assertThat(context.choice()).isNull();
-		assertThat(context.climate().zone()).isEqualTo("SUD");
-		assertThat(context.snapshot().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.QUESTION);
+		assertThat(context.choice().why()).isEqualTo(QuestionContext.Choice.Why.MISSING);
+		assertThat(context.climate()).isNull();
 	}
 
 	@Test
@@ -256,7 +259,7 @@ class ContextResolverTest {
 		org.mockito.Mockito.when(geoNames.elevation(45.07, 7.69)).thenReturn(java.util.Optional.of(205));
 
 		var context = resolver().resolve(
-				new Intent(QueryKind.SOWING_TIME, "pomodoro", null, "it", null, null, null, "Torino"),
+				new Intent(QueryKind.SOWING_TIME, "pomodoro", null, "it", null, null, "Torino"),
 				new RunContext(space, 0, "ctx-place"));
 
 		assertThat(context.choice()).isNull();
@@ -277,7 +280,7 @@ class ContextResolverTest {
 				.of(new app.rootology.geocoding.Place("Torino", "Piemonte", "IT", "Italia", 45.07, 7.69)));
 		org.mockito.Mockito.when(geoNames.elevation(45.07, 7.69)).thenReturn(java.util.Optional.of(205));
 
-		var context = resolver().resolve(new Intent(QueryKind.SOW_NOW, null, null, "it", null, null, null, "Torino"),
+		var context = resolver().resolve(new Intent(QueryKind.SOW_NOW, null, null, "it", null, null, "Torino"),
 				new RunContext(space, garden, "ctx-place-garden"));
 
 		assertThat(context.gardenId()).as("the row still belongs to the garden").isEqualTo(garden);
@@ -299,10 +302,10 @@ class ContextResolverTest {
 					new app.rootology.geocoding.Place("Sant'Angelo", "Lombardia", "IT", "Italia", 45.52, 9.45, 6000)));
 
 		var missing = resolver().resolve(
-				new Intent(QueryKind.SOWING_TIME, "pomodoro", null, "it", null, null, null, "Xyzville"),
+				new Intent(QueryKind.SOWING_TIME, "pomodoro", null, "it", null, null, "Xyzville"),
 				new RunContext(space, 0, "ctx-place-choice"));
 		var several = resolver().resolve(
-				new Intent(QueryKind.SOWING_TIME, "pomodoro", null, "it", null, null, null, "Sant'Angelo"),
+				new Intent(QueryKind.SOWING_TIME, "pomodoro", null, "it", null, null, "Sant'Angelo"),
 				new RunContext(space, 0, "ctx-place-choice"));
 
 		assertThat(missing.choice().kind()).isEqualTo(QuestionContext.Choice.Kind.PLACE);
@@ -321,7 +324,7 @@ class ContextResolverTest {
 		var chosen = new QuestionContext.Choice.Place("Torino", "Piemonte", "IT", "Italia", new BigDecimal("45.07"),
 				new BigDecimal("7.69"), 205);
 
-		var context = resolver().resolve(new Intent(QueryKind.SOW_NOW, null, null, "it", null, null, null, "Torino"),
+		var context = resolver().resolve(new Intent(QueryKind.SOW_NOW, null, null, "it", null, null, "Torino"),
 				new RunContext(space, 0, "ctx-place-chosen"), chosen);
 
 		assertThat(context.choice()).isNull();
@@ -335,7 +338,7 @@ class ContextResolverTest {
 		long space = spaceOf("ctx-nadia");
 		long garden = garden("ctx-nadia", "In mezzo al mare", "42.00", "10.00");
 
-		var context = resolver().resolve(sow(null, null), new RunContext(space, garden, "ctx-nadia"));
+		var context = resolver().resolve(sow(null), new RunContext(space, garden, "ctx-nadia"));
 
 		assertThat(context.climate()).isNull();
 		assertThat(context.snapshot().hasClimate()).isFalse();
@@ -343,7 +346,7 @@ class ContextResolverTest {
 	}
 
 	@Test
-	void aGardenAbroadWithoutAProfileKeepsTheOutsideItalyNote() {
+	void aGardenAbroadWithoutAProfileSaysSo() {
 		long space = spaceOf("ctx-omar");
 		long garden = gardens.saveGarden(space, "ctx-omar", null, "Jardin", "Lyon", null, null, "FR").id();
 
@@ -353,71 +356,51 @@ class ContextResolverTest {
 		assertThat(context.climate()).isNull();
 		assertThat(context.snapshot().hasClimate()).isFalse();
 		assertThat(context.notes()).extracting(Note::kind)
-			.contains(Note.Kind.OUTSIDE_ITALY)
-			.doesNotContain(Note.Kind.NO_CLIMATE_PROFILE);
+			.contains(Note.Kind.NO_CLIMATE_PROFILE)
+			.doesNotContain(Note.Kind.OUTSIDE_ITALY);
 	}
 
 	@Test
 	void aRunWithoutASpaceGetsNoNoteAndNoSnapshot() {
-		var context = resolver().resolve(sow(null, null), RunContext.NONE);
+		var context = resolver().resolve(sow(null), RunContext.NONE);
 
 		assertThat(context.snapshot()).isNull();
 		assertThat(context.notes()).isEmpty();
 		assertThat(context.refusal()).isNull();
-		assertThat(context.intent().zone()).as("no zone: the default climate profile does").isNull();
 		assertThat(context.intent().month()).isEqualTo("NOVEMBER");
 	}
 
 	@Test
-	void aKindThatNeedsNoZoneKeepsTheIntentAsItIs() {
+	void aKindThatNeedsNoClimateKeepsTheIntentAsItIs() {
 		var context = resolver().resolve(new Intent(QueryKind.COMPANIONS, "pomodoro", null, "it"), RunContext.NONE);
 
-		assertThat(context.intent().zone()).isNull();
 		assertThat(context.intent().month()).isNull();
 		assertThat(context.snapshot()).isNull();
 	}
 
 	@Test
-	void aPestQuestionGetsTheMonthAndNoZone() {
+	void aPestQuestionGetsTheMonth() {
 		long space = spaceOf("ctx-mara");
 		long garden = garden("ctx-mara", "Orto di Torino", "45.07", "7.68");
 
-		var context = resolver().resolve(pestRisk(null), new RunContext(space, garden, "ctx-mara"));
+		var context = resolver().resolve(pestRisk(), new RunContext(space, garden, "ctx-mara"));
 
-		// The pest months apply in every zone, so no zone plays a part (#58).
-		assertThat(context.intent().zone()).isNull();
 		assertThat(context.intent().month()).isEqualTo("NOVEMBER");
-		assertThat(context.snapshot().zone()).isNull();
-		assertThat(context.snapshot().zoneFrom()).isNull();
 		assertThat(context.snapshot().month()).isEqualTo("NOVEMBER");
 		assertThat(context.snapshot().monthFrom()).isEqualTo(ContextSnapshot.MonthFrom.DEFAULT);
 		assertThat(context.notes()).isEmpty();
 	}
 
 	@Test
-	void aPestQuestionAbroadGetsTheMonthAndNoZone() {
+	void aPestQuestionAbroadGetsTheMonth() {
 		long space = spaceOf("ctx-nino");
 		long garden = gardenAbroad("ctx-nino", "Jardin");
 
-		var context = resolver().resolve(pestRisk(null), new RunContext(space, garden, "ctx-nino"));
+		var context = resolver().resolve(pestRisk(), new RunContext(space, garden, "ctx-nino"));
 
-		assertThat(context.intent().zone()).isNull();
 		assertThat(context.intent().month()).isEqualTo("NOVEMBER");
-		assertThat(context.snapshot().zone()).isNull();
 		assertThat(context.notes()).isEmpty();
 		assertThat(context.weather()).as("the garden's own forecast still applies").isNotNull();
-	}
-
-	@Test
-	void aPestQuestionNamingAZoneKeepsNoZoneAndSaysNothing() {
-		long space = spaceOf("ctx-olga");
-		long garden = garden("ctx-olga", "Orto di Torino", "45.07", "7.68");
-
-		var context = resolver().resolve(pestRisk("SUD"), new RunContext(space, garden, "ctx-olga"));
-
-		assertThat(context.intent().zone()).isNull();
-		assertThat(context.snapshot().zone()).isNull();
-		assertThat(context.notes()).as("no zone, so nothing to tell about it").isEmpty();
 	}
 
 	@Test
@@ -428,7 +411,6 @@ class ContextResolverTest {
 		var context = resolver().resolve(new Intent(QueryKind.SOWING_TIME, "pomodoro", null, "it"),
 				new RunContext(space, garden, "ctx-paolo"));
 
-		assertThat(context.intent().zone()).isNull();
 		assertThat(context.climate()).isNotNull();
 		assertThat(context.snapshot().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.GARDEN);
 		assertThat(context.notes()).extracting(Note::kind)
@@ -446,8 +428,7 @@ class ContextResolverTest {
 		long roof = garden("ctx-named", "Orto sul tetto", "45.46", "9.19");
 		long sea = garden("ctx-named", "Orto sul mare", "38.12", "13.36");
 
-		var context = resolver().resolve(
-				new Intent(QueryKind.GROWING_NOW, null, null, "it", null, null, "orto sul mare"),
+		var context = resolver().resolve(new Intent(QueryKind.GROWING_NOW, null, null, "it", null, "orto sul mare"),
 				new RunContext(space, roof, "ctx-named"));
 
 		assertThat(context.refusal()).isNull();
@@ -456,11 +437,11 @@ class ContextResolverTest {
 		assertThat(context.notes()).extracting(Note::kind).containsExactly(Note.Kind.GARDEN_OF_QUESTION);
 		assertThat(context.notes().getFirst().english()).contains("Orto sul mare", "Orto sul tetto");
 
-		var same = resolver().resolve(new Intent(QueryKind.GROWING_NOW, null, null, "it", null, null, "Orto sul tetto"),
+		var same = resolver().resolve(new Intent(QueryKind.GROWING_NOW, null, null, "it", null, "Orto sul tetto"),
 				new RunContext(space, roof, "ctx-named"));
 		assertThat(same.notes()).as("naming the page's own garden says nothing").isEmpty();
 
-		var fromTheSpace = resolver().resolve(new Intent(QueryKind.GROWING_NOW, null, null, "it", null, null, "mare"),
+		var fromTheSpace = resolver().resolve(new Intent(QueryKind.GROWING_NOW, null, null, "it", null, "mare"),
 				new RunContext(space, 0, "ctx-named"));
 		assertThat(fromTheSpace.refusal()).as("a whole word of one garden's name is enough").isNull();
 		assertThat(fromTheSpace.gardenId()).isEqualTo(sea);
@@ -472,10 +453,9 @@ class ContextResolverTest {
 		long roof = garden("ctx-unclear", "Orto sul tetto", null, null);
 		garden("ctx-unclear", "Orto sul mare", null, null);
 
-		var missing = resolver().resolve(
-				new Intent(QueryKind.SOW_NOW, null, null, "it", null, null, "orto della nonna"),
+		var missing = resolver().resolve(new Intent(QueryKind.SOW_NOW, null, null, "it", null, "orto della nonna"),
 				new RunContext(space, roof, "ctx-unclear"));
-		var several = resolver().resolve(new Intent(QueryKind.SOW_NOW, null, null, "it", null, null, "orto"),
+		var several = resolver().resolve(new Intent(QueryKind.SOW_NOW, null, null, "it", null, "orto"),
 				new RunContext(space, roof, "ctx-unclear"));
 
 		assertThat(missing.refusal()).isEqualTo(ContextResolver.GARDEN_NAME_REASON);
@@ -494,7 +474,7 @@ class ContextResolverTest {
 		long roof = garden("ctx-ignored", "Orto sul tetto", null, null);
 
 		var context = resolver().resolve(
-				new Intent(QueryKind.COMPANIONS, "pomodoro", null, "it", null, null, "orto della nonna"),
+				new Intent(QueryKind.COMPANIONS, "pomodoro", null, "it", null, "orto della nonna"),
 				new RunContext(space, roof, "ctx-ignored"));
 
 		assertThat(context.refusal()).isNull();

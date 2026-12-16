@@ -24,7 +24,7 @@ class GoldenVerdictTest {
 	/** An escalation expected with `notes` (parts of the note's English text). */
 	private static GoldenQuestions.Case expected(List<String> notes) {
 		return new GoldenQuestions.Case("case", "Cosa cresce nel mio orto?",
-				new Intent(QueryKind.GROWING_NOW, null, null, "it", null, null), "none", "missing", List.of(), null,
+				new Intent(QueryKind.GROWING_NOW, null, null, "it", null), "none", "missing", List.of(), null,
 				"needs a garden", notes, false, null);
 	}
 
@@ -52,7 +52,7 @@ class GoldenVerdictTest {
 	/** An off-domain case: refused, with no values and no escalation expected (#53). */
 	private static GoldenQuestions.Case offDomain() {
 		return new GoldenQuestions.Case("off-1", "Come si fa il punto zig-zag a macchina?",
-				new Intent(QueryKind.OTHER, null, null, "it", null, null), "none", "missing", List.of(), null, null,
+				new Intent(QueryKind.OTHER, null, null, "it", null), "none", "missing", List.of(), null, null,
 				List.of(), true, null);
 	}
 

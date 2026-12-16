@@ -817,7 +817,7 @@ public class GardenHomeView extends VerticalLayout implements HasDynamicTitle, B
 		Locale locale = NoteText.locale(this);
 		java.util.Optional<SiteProfile> profile = climateCells
 			.nearest(garden.latitude().doubleValue(), garden.longitude().doubleValue())
-			.map(cell -> FrostSeasonRule.profile(cell, garden.elevationM(), null));
+			.map(cell -> FrostSeasonRule.profile(cell, garden.elevationM()));
 		SvgIcon icon = drawing(THERMOMETER);
 		icon.getElement().setAttribute("aria-hidden", "true");
 		H4 title = new H4(icon, new Span(" " + getTranslation("home.climate")));

@@ -20,8 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 class StoredContextTest {
 
-	/** The JSON the pipeline writes today, verbatim. */
-	static final String WRITTEN_TODAY = """
+	/** A row written while the app still had Italian zones (#148), verbatim. */
+	static final String WITH_A_ZONE = """
 			{"spaceName":"Casa","gardenName":"Orto sul tetto","zone":"NORD",
 			 "zoneFrom":"GARDEN","month":"NOVEMBER","monthFrom":"DEFAULT","plotName":"Aiuola B"}""";
 
@@ -53,7 +53,7 @@ class StoredContextTest {
 	@Test
 	void aStoredContextIsReadBackAsItWasWritten() {
 		long space = spaceOf("stored-reader");
-		store("stored-1", space, "stored-reader", WRITTEN_TODAY);
+		store("stored-1", space, "stored-reader", WITH_A_ZONE);
 
 		PipelineRunRecord record = history.recent(space, 0, "stored-reader").getFirst();
 

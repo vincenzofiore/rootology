@@ -45,7 +45,7 @@ public final class FrostSeasonRule {
 	/**
 	 * The profile of a garden: the altitude corrects the cell's dates when it is known.
 	 */
-	public static SiteProfile profile(ClimateCells.Cell cell, Integer altitudeM, String zone) {
+	public static SiteProfile profile(ClimateCells.Cell cell, Integer altitudeM) {
 		Integer altitude = altitudeM == null || altitudeM == -9999 ? null : altitudeM;
 		SiteProfile.Correction correction;
 		double days = 0;
@@ -67,23 +67,26 @@ public final class FrostSeasonRule {
 		if (altitude != null && correction != SiteProfile.Correction.COAST) {
 			sources.add(GTOPO30);
 		}
-		return season(cell, zone, altitude, correction, days, sources);
+		return season(cell, false, altitude, correction, days, sources);
 	}
 
 	/**
-	 * The profile of a reference site named in the question: the cell's values, with no
-	 * altitude correction.
+	 * The profile of Vasto, the site of the curated windows and the default of a garden
+	 * with no coordinates: the cell's values, with no altitude correction. Null when the
+	 * cells do not cover it.
 	 */
-	public static SiteProfile reference(ClimateCells.Cell cell, String zone) {
-		return season(cell, zone, null, SiteProfile.Correction.NONE, 0, List.of(AGERA5, DEM));
+	public static SiteProfile vasto(ClimateCells cells) {
+		return cells.nearest(42.11, 14.71)
+			.map(cell -> season(cell, true, null, SiteProfile.Correction.NONE, 0, List.of(AGERA5, DEM)))
+			.orElse(null);
 	}
 
-	private static SiteProfile season(ClimateCells.Cell cell, String zone, Integer altitude,
+	private static SiteProfile season(ClimateCells.Cell cell, boolean reference, Integer altitude,
 			SiteProfile.Correction correction, double days, List<String> sources) {
 		Integer last = cell.lastFrostP80() == null ? null : (int) Math.round(Math.max(1, cell.lastFrostP80() + days));
 		Integer first = cell.firstFrostP20() == null ? null
 				: (int) Math.round(Math.min(365, cell.firstFrostP20() - days));
-		return new SiteProfile(zone, cell.latitude(), cell.longitude(), cell.elevationM(), altitude,
+		return new SiteProfile(reference, cell.latitude(), cell.longitude(), cell.elevationM(), altitude,
 				cell.landFraction(), last, first, firstSafeMonth(last), lastSafeMonth(first),
 				winterMinimum(cell, correction, days), correction, sources);
 	}

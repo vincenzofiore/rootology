@@ -42,7 +42,7 @@ final class CuratedKnowledgeReader {
 							r.get("source")))
 					.toList(),
 				rows("sowing-windows.csv").stream()
-					.map(r -> new WindowRow(r.get("crop_id"), r.get("zone"), r.get("activity"), month(r, "from_month"),
+					.map(r -> new WindowRow(r.get("crop_id"), r.get("activity"), month(r, "from_month"),
 							month(r, "to_month"), r.get("note"), r.get("source"), "yes".equals(r.get("verified"))))
 					.toList(),
 				rows("crop-pairs.csv").stream()

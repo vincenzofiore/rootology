@@ -12,9 +12,9 @@
 #   2026-03-01 to 2026-06-30; coordinates 41.90, 12.50, IT) | lyon (coordinates 45.76, 4.84, FR; one plot
 #   "Planche", ground, with lettuce since 2026-10-01)
 #   | two-gardens-north, two-gardens-south, two-gardens-space (one space with "Orto di Torino", 45.07, 7.69,
-#   NORD, plot Aiuola with garlic since 2026-10-15, and "Orto di Palermo", 38.12, 13.36, SUD, plot Aiuola with
+#   plot Aiuola with garlic since 2026-10-15, and "Orto di Palermo", 38.12, 13.36, plot Aiuola with
 #   broad bean since 2026-10-20; asked in Turin, in Palermo, or outside both at the space level)
-#   | balcony ("Balcone" in Palermo, 38.12, 13.36, SUD; one plot "Davanzale", container, declared part shade)
+#   | balcony ("Balcone" in Palermo, 38.12, 13.36; one plot "Davanzale", container, declared part shade)
 #   | milano ("Orto di Milano", 45.46, 9.19, IT, 120 m; one plot "Aiuola", ground)
 #   | turin-terrace ("Terrazzo di Torino", 45.07, 7.69, IT, 205 m; one plot "Vaso", pot)
 #   | two-terraces-small, two-terraces-space (one space in Vasto with "Terrazzo grande", plot Vasca with
@@ -62,7 +62,7 @@ cases:
     intent: {kind: ANTAGONISTS, subject: finocchio, language: it}
     expect: {answer: [Fagiolo, Peperone]}
 
-  # Calendars: the question names Vasto, the site the curated CENTRO windows belong to (#107).
+  # Calendars: the question names Vasto, the site the curated windows belong to (#107).
   - id: sowing-tomato
     question: Quando si semina il pomodoro a Vasto?
     intent: {kind: SOWING_TIME, subject: pomodoro, language: it, place: Vasto}
@@ -648,11 +648,10 @@ cases:
     expect: {choice: {kind: GARDEN}}
 
   # Question context (#55): only the garden the question is asked in, and never a guess.
-  # Calendars by the garden's climate profile (#62, frost-shift-v1 on Vasto's CENTRO windows; values from
+  # Calendars by the garden's climate profile (#62, frost-shift-v1 on Vasto's windows; values from
   # docs/climate-profile.md): Torino (205 m) has October as its last safe month, so the autumn sowings move one
   # month earlier and only garlic is still planted in November; Palermo has no frost, so it keeps Vasto's windows
-  # (never earlier). A zone named in the question uses its reference site (NORD = Milano, Vasto's November
-  # crops) and its curated rows win: broad bean's NORD window is February.
+  # (never earlier).
   - id: sow-now-in-the-northern-garden
     question: Cosa posso seminare adesso?
     intent: {kind: SOW_NOW, language: it}
@@ -691,7 +690,7 @@ cases:
     weather: missing
     expect: {answer: [Ruggine dell'aglio e del porro]}
 
-  # A calendar question outside a garden, with no place and no zone: the person picks one of the gardens'
+  # A calendar question outside a garden, with no place: the person picks one of the gardens'
   # towns (#107). The choices replace the old default-zone answer and the old escalation.
   - id: sow-now-outside-a-garden-uses-no-garden
     question: Cosa posso seminare adesso?
@@ -795,16 +794,25 @@ cases:
       escalate: the garden named is not clear
       notes: [no garden named]
 
-  - id: question-zone-wins-over-the-garden
+  # A part of a country has no climate of its own (#148): inside a garden the garden answers (the same list as
+  # forecast-missing-answers-anyway) and a note says so; outside a garden the person picks a place.
+  - id: broad-area-is-answered-for-the-garden
     question: Cosa posso seminare adesso al nord?
-    intent: {kind: SOW_NOW, language: it, zone: NORD}
+    intent: {kind: SOW_NOW, language: it, place: al nord}
     garden: rome
     weather: missing
     expect:
-      answer: [Pisello, Aglio, Alloro, Aronia, Goji, Lampone, Mirtillo, Mora, Ribes nero, Ribes rosso,
-               Uva spina, Rosmarino, Salvia, Scalogno, Albicocco, Amarena, Ciliegio, Cotogno, Melo, Nettarina,
+      answer: [Fava, Aglio, Alloro, Aronia, Goji, Lampone, Mirtillo, Mora, Ribes nero, Ribes rosso, Uva spina,
+               Pisello, Rosmarino, Salvia, Scalogno, Albicocco, Amarena, Ciliegio, Cotogno, Melo, Nettarina,
                Pero, Pesco, Susino, Gelso nero, Giuggiolo, Kaki, Kiwi, Uva da tavola, Mandorlo, Noce, Nocciolo, Castagno]
-      notes: [names zone NORD, but the garden is in zone CENTRO]
+      notes: [too broad for a calendar]
+
+  - id: broad-area-outside-a-garden
+    question: Cosa posso seminare adesso al nord?
+    intent: {kind: SOW_NOW, language: it, place: al nord}
+    garden: two-gardens-space
+    weather: missing
+    expect: {choice: {kind: PLACE, options: [Torino, Palermo]}}
 
   - id: plot-not-in-the-garden
     question: Cosa posso seminare nell'aiuola C?

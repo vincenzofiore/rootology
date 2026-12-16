@@ -13,9 +13,7 @@ class FrostSeasonRuleTest {
 	private static final ClimateCells CELLS = new ClimateCells();
 
 	private static SiteProfile at(double latitude, double longitude, Integer altitude) {
-		return CELLS.nearest(latitude, longitude)
-			.map(cell -> FrostSeasonRule.profile(cell, altitude, null))
-			.orElseThrow();
+		return CELLS.nearest(latitude, longitude).map(cell -> FrostSeasonRule.profile(cell, altitude)).orElseThrow();
 	}
 
 	@Test
@@ -81,13 +79,13 @@ class FrostSeasonRuleTest {
 	}
 
 	@Test
-	void aReferenceSiteKeepsTheCellValues() {
-		SiteProfile milano = ReferenceSite.NORD.profile(CELLS);
-		assertThat(milano.zone()).isEqualTo("NORD");
-		assertThat(milano.correction()).isEqualTo(SiteProfile.Correction.NONE);
-		assertThat(milano.sources()).doesNotContain(FrostSeasonRule.GTOPO30);
-		assertThat(milano.firstSafeMonth()).isEqualTo(4);
-		assertThat(milano.lastSafeMonth()).isEqualTo(11);
+	void vastoKeepsTheCellValues() {
+		SiteProfile vasto = FrostSeasonRule.vasto(CELLS);
+		assertThat(vasto.reference()).isTrue();
+		assertThat(vasto.fromGarden()).isFalse();
+		assertThat(vasto.correction()).isEqualTo(SiteProfile.Correction.NONE);
+		assertThat(vasto.sources()).doesNotContain(FrostSeasonRule.GTOPO30);
+		assertThat(vasto.firstSafeMonth()).isEqualTo(FrostShiftRule.VASTO_FIRST_SAFE);
 	}
 
 	@Test

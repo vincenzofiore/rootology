@@ -159,7 +159,6 @@ enum GoldenVerdict {
 		}
 		return same(expected.subject(), understood.subject()) && same(expected.season(), understood.season())
 				&& (expected.month() == null || same(expected.month(), understood.month()))
-				&& (expected.zone() == null || same(expected.zone(), understood.zone()))
 				&& (expected.language() == null || same(expected.language(), understood.language()))
 				&& same(expected.garden(), understood.garden()) && same(expected.place(), understood.place());
 	}

@@ -7,7 +7,6 @@ import app.rootology.facts.ClimateCells;
 import app.rootology.facts.ClimateWindows;
 import app.rootology.facts.ClimateWindows.ClimateWindow;
 import app.rootology.facts.FrostSeasonRule;
-import app.rootology.facts.ReferenceSite;
 import app.rootology.facts.SiteProfile;
 import app.rootology.garden.GardenViews.GardenSummary;
 
@@ -51,12 +50,12 @@ final class HarvestText {
 		}
 		if (garden.latitude() != null && garden.longitude() != null) {
 			return cells.nearest(garden.latitude().doubleValue(), garden.longitude().doubleValue())
-				.map(cell -> FrostSeasonRule.profile(cell, garden.elevationM(), null));
+				.map(cell -> FrostSeasonRule.profile(cell, garden.elevationM()));
 		}
 		if (garden.countryCode() != null && !garden.countryCode().equals("IT")) {
 			return Optional.empty();
 		}
-		return Optional.ofNullable(ReferenceSite.CENTRO.profile(cells));
+		return Optional.ofNullable(FrostSeasonRule.vasto(cells));
 	}
 
 	/**
