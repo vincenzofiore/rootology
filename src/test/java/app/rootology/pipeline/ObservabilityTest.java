@@ -146,7 +146,12 @@ class ObservabilityTest extends PipelineContext {
 
 	/** Every line a run leaves in the logs, with its throwable and MDC values. */
 	private List<String> logged() {
-		return logs.list.stream()
+		List<ILoggingEvent> events;
+		// Logback appends under the appender's lock, from any thread.
+		synchronized (logs) {
+			events = List.copyOf(logs.list);
+		}
+		return events.stream()
 			.flatMap(e -> Stream.concat(
 					Stream.of(e.getFormattedMessage(),
 							e.getThrowableProxy() == null ? null : e.getThrowableProxy().getMessage()),

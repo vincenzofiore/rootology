@@ -183,3 +183,19 @@ removed the time and the out-of-memory failures.
 The 9 left: the main one, `SettableClockContext`, `PipelineContext`, `WeatherAlertsTest` (a zero grouping
 window), `GoldenQuestionsTest` (the quality suite), the random port of `PublicSeoTest` and
 `LoggedOutPageTest`, `SecurityTest` (MockMvc), `ContextResolverTest` and `WeatherServiceTest` (a mock each).
+
+## Parallel execution (#199, macOS, Docker Desktop, `./mvnw test`, one JVM, 4 threads)
+
+Evaluated and not adopted: the classes run one at a time.
+
+| | Wall clock | Result |
+|---|---|---|
+| Sequential (one run) | 116 s | 949 tests, 0 failures |
+| Classes concurrent | 93-102 s (mean 96 s over 10 runs) | never 5 green runs in a row, even with `@ResourceLock` on the conflicts found |
+| Methods concurrent (one run) | 107 s | 40 failures and errors |
+| Both concurrent (one run) | 100 s | 19 failures and errors |
+
+The classes share logins, whole-table cleanups, a static clock and the graph, so each lock uncovered the next
+conflict. Only the 82 classes without Spring in parallel would save less than 10 s. More JVMs (`forkCount`)
+were not measured: each would start its own contexts and containers. To try again, make the tests independent
+of each other first.
