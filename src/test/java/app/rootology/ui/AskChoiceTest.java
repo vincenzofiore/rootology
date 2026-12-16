@@ -64,6 +64,10 @@ class AskChoiceTest {
 	@Autowired
 	SpaceService spaces;
 
+	/** The app's clock, fixed by the test configuration (#192). */
+	@Autowired
+	java.time.Clock clock;
+
 	@Autowired
 	GardenService gardens;
 
@@ -199,7 +203,7 @@ class AskChoiceTest {
 
 	private AskView ask(GardenPipeline pipeline, GeoNames search, String login, long spaceId) {
 		AskView view = new AskView(pipeline, sources, new CurrentUser(spaces, login), enrichment, usage, gardens, crops,
-				knowledge, search, cells, runHistory, java.time.Clock.systemUTC());
+				knowledge, search, cells, runHistory, clock);
 		view.beforeEnter(spaceLevel(spaceId));
 		return view;
 	}

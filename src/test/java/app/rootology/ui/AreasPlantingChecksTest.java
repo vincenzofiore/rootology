@@ -81,7 +81,7 @@ class AreasPlantingChecksTest {
 			.savePlot(space, login, garden, null, "Aiuola", PlotKind.GROUND, Soil.LOAMY, null, null, DirectSun.FULL_SUN,
 					null, null)
 			.id();
-		gardens.plant(space, login, area, "potato", PlantingMethod.SOWN, LocalDate.now(DateText.ITALY), null);
+		gardens.plant(space, login, area, "potato", PlantingMethod.SOWN, LocalDate.now(clock), null);
 
 		AreasView view = new AreasView(gardens, crops, proposals, geoNames, weather, climateCells, climateWindows,
 				new CurrentUser(spaces, login), clock);
@@ -100,9 +100,13 @@ class AreasPlantingChecksTest {
 			.orElseThrow();
 		crop.setValue(crops.byId("tomato").orElseThrow());
 
+		// Whichever checks the month also gives, the antagonist one is there (#192: the
+		// first warning depends on the month of the day, so it is not the one to read).
 		Span warning = all(dialog).filter(Span.class::isInstance)
 			.map(Span.class::cast)
 			.filter(span -> span.hasClassName("rootology-planting-check-warning"))
+			.filter(span -> String.valueOf(span.getElement().getAttribute("aria-label"))
+				.contains("garden.check.antagonist"))
 			.findFirst()
 			.orElseThrow();
 		String sentence = String.valueOf(warning.getElement().getAttribute("aria-label"));

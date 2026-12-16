@@ -38,6 +38,14 @@ class ArchitectureTest {
 		.withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
 		.importPackages("app.rootology");
 
+	/**
+	 * The classes of {@code src/test}, which the app's rules below deliberately skip: a
+	 * test is free of the day it runs on only if it reads the app's clock (#192).
+	 */
+	static final JavaClasses TESTS = new ClassFileImporter()
+		.withImportOption(ImportOption.Predefined.ONLY_INCLUDE_TESTS)
+		.importPackages("app.rootology");
+
 	static final Set<String> TIME_TYPES = Set.of("java.time.Instant", "java.time.LocalDate", "java.time.LocalDateTime",
 			"java.time.LocalTime", "java.time.ZonedDateTime", "java.time.OffsetDateTime", "java.time.OffsetTime",
 			"java.time.YearMonth", "java.time.Year", "java.time.MonthDay");
@@ -51,6 +59,17 @@ class ArchitectureTest {
 					|| (owner.equals(System.class.getName()) && name.equals("currentTimeMillis"));
 		});
 
+	/**
+	 * A test fixes "now" through the app's {@code Clock} bean (fixed by default,
+	 * {@code TestClock}); {@code LocalDate.now(clock)} and the other forms that take a
+	 * Clock are the right way, every other one reads the machine's time.
+	 */
+	static final DescribedPredicate<JavaCall<?>> TAKES_NO_CLOCK = DescribedPredicate.describe("does not take a Clock",
+			call -> call.getTarget()
+				.getRawParameterTypes()
+				.stream()
+				.noneMatch(type -> type.isEquivalentTo(Clock.class)));
+
 	@Test
 	void nowComesFromTheClockBean() {
 		FreezingArchRule
@@ -61,6 +80,16 @@ class ArchitectureTest {
 				.because("\"now\" comes from the Clock bean (LocalDate.now(clock), clock.instant()), "
 						+ "which tests replace with @TestBean"))
 			.check(APP);
+	}
+
+	@Test
+	void testsNeverReadTheRealTime() {
+		FreezingArchRule
+			.freeze(noClasses().should()
+				.callMethodWhere(READS_THE_REAL_TIME.and(TAKES_NO_CLOCK))
+				.because("a test fixes \"now\" through the Clock bean (#192): use clock.instant(), "
+						+ "LocalDate.now(clock) or TestClock, not the machine's time"))
+			.check(TESTS);
 	}
 
 	@Test

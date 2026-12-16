@@ -138,6 +138,8 @@ class GardensMapTest {
 
 		// A copy the 7:00 alerts job (or a question) left behind, with the hour of now
 		// (#67).
+		// The real time: WeatherService's Spring constructor takes its own systemUTC
+		// clock, not the Clock bean (#192, frozen), so a fixed day would not find it.
 		java.time.Instant now = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MINUTES);
 		jdbc.sql("insert into weather_location (latitude, longitude, altitude, fetched_at, expires_at, last_modified) "
 				+ "values (?, ?, null, ?, ?, null) on conflict (latitude, longitude, altitude) do update set "

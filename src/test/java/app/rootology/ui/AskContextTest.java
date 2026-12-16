@@ -40,6 +40,10 @@ class AskContextTest {
 	@Autowired
 	SpaceService spaces;
 
+	/** The app's clock, fixed by the test configuration (#192). */
+	@Autowired
+	java.time.Clock clock;
+
 	@Autowired
 	GardenService gardens;
 
@@ -113,7 +117,7 @@ class AskContextTest {
 
 	private AskView view(String login) {
 		return new AskView(pipeline, sources, new CurrentUser(spaces, login), enrichment, usage, gardens, crops,
-				knowledge, geoNames, cells, runHistory, java.time.Clock.systemUTC());
+				knowledge, geoNames, cells, runHistory, clock);
 	}
 
 	private static BeforeEnterEvent at(long spaceId, long gardenId) {

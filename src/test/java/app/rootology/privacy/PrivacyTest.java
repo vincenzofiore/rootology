@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
@@ -42,6 +43,10 @@ class PrivacyTest {
 	@Autowired
 	JdbcClient jdbc;
 
+	/** The app's "now", fixed by the test configuration (#192). */
+	@Autowired
+	Clock clock;
+
 	@Test
 	void deletingAnAccountRemovesItsOwnDataAndAnonymisesWhatOthersKeep() {
 		spaces.signedIn("del-ada");
@@ -71,9 +76,9 @@ class PrivacyTest {
 			.param("g", bobGarden)
 			.query(Long.class)
 			.single();
-		run(adaSpace, "del-ada", "a question in my own space", Instant.now());
-		run(bobSpace, "del-ada", "a question in bob's space", Instant.now());
-		run(bobSpace, "del-bob", "bob's own question", Instant.now());
+		run(adaSpace, "del-ada", "a question in my own space", clock.instant());
+		run(bobSpace, "del-ada", "a question in bob's space", clock.instant());
+		run(bobSpace, "del-bob", "bob's own question", clock.instant());
 		jdbc.sql("insert into notification_preference (github_login, email) values ('del-ada', 'ada@example.org')")
 			.update();
 		jdbc.sql(
@@ -194,8 +199,8 @@ class PrivacyTest {
 		spaces.signedIn("exp-gus");
 		long gusSpace = personalSpace("exp-gus");
 		spaces.addMember(gusSpace, "exp-gus", "exp-fay", app.rootology.spaces.Role.MEMBER);
-		run(gusSpace, "exp-fay", "fay asks about basil", Instant.now(), true);
-		run(gusSpace, "exp-gus", "gus asks about leeks", Instant.now());
+		run(gusSpace, "exp-fay", "fay asks about basil", clock.instant(), true);
+		run(gusSpace, "exp-gus", "gus asks about leeks", clock.instant());
 		jdbc.sql("insert into garden (space_id, name, created_at) values (:s, 'Gus garden', now())")
 			.param("s", gusSpace)
 			.update();
@@ -240,20 +245,27 @@ class PrivacyTest {
 	void theNightlyJobDeletesOnlyWhatIsOlderThanTheRetention() {
 		spaces.signedIn("ret-hal");
 		long space = personalSpace("ret-hal");
-		Instant old = Instant.now().minus(retention.history()).minus(Duration.ofDays(1));
+		Instant old = clock.instant().minus(retention.history()).minus(Duration.ofDays(1));
 		run(space, "ret-hal", "an old question", old);
-		run(space, "ret-hal", "a recent question", Instant.now());
+		run(space, "ret-hal", "a recent question", clock.instant());
 
+		// Anchored on the app's clock, not on Postgres' now: a row written in the
+		// test's future would not be old after the retention (#192).
+		Timestamp longAgo = Timestamp.from(clock.instant().minus(Duration.ofDays(60)));
+		Timestamp monthAgo = Timestamp.from(clock.instant().minus(Duration.ofDays(31)));
+		Timestamp now = Timestamp.from(clock.instant());
 		jdbc.sql("""
 				insert into telegram_link (login, chat_id, linked_at, failed_at)
-				values ('ret-hal', 6003, now() - interval '60 days', now() - interval '31 days')""").update();
+				values ('ret-hal', 6003, :longAgo, :monthAgo)""")
+			.param("longAgo", longAgo)
+			.param("monthAgo", monthAgo)
+			.update();
 		jdbc.sql("""
 				insert into telegram_link (login, chat_id, linked_at)
-				values ('ret-hal-other', 6004, now())""").update();
+				values ('ret-hal-other', 6004, :now)""").param("now", now).update();
 		jdbc.sql("""
 				insert into telegram_link_code (code_hash, login, created_at, expires_at, used_at)
-				values ('bbbb', 'ret-hal', now() - interval '31 days', now() - interval '31 days',
-				        now() - interval '31 days')""").update();
+				values ('bbbb', 'ret-hal', :monthAgo, :monthAgo, :monthAgo)""").param("monthAgo", monthAgo).update();
 
 		retentionJob.run();
 
@@ -270,7 +282,7 @@ class PrivacyTest {
 	@Test
 	void theExportHoldsTheFlagsOfTheAccount() {
 		spaces.signedIn("flg-exp-fay");
-		flag("flg-exp-fay", "DISMISSED", Instant.now(), "flg-exp-admin");
+		flag("flg-exp-fay", "DISMISSED", clock.instant(), "flg-exp-admin");
 
 		String json = new String(export.export("flg-exp-fay"), StandardCharsets.UTF_8);
 
@@ -281,10 +293,10 @@ class PrivacyTest {
 
 	@Test
 	void theNightlyJobDeletesOnlyDecidedFlagsOlderThanTheRetention() {
-		Instant old = Instant.now().minus(retention.accountFlags()).minus(Duration.ofDays(1));
+		Instant old = clock.instant().minus(retention.accountFlags()).minus(Duration.ofDays(1));
 		flag("flg-ret-open", "OPEN", null, null, old);
 		flag("flg-ret-old", "DISMISSED", old, "flg-ret-admin", old);
-		flag("flg-ret-new", "BLOCKED", Instant.now(), "flg-ret-admin", Instant.now());
+		flag("flg-ret-new", "BLOCKED", clock.instant(), "flg-ret-admin", clock.instant());
 
 		retentionJob.run();
 
@@ -300,8 +312,8 @@ class PrivacyTest {
 		spaces.signedIn("flg-del-ada");
 		spaces.signedIn("flg-del-bob");
 		// Ada was flagged, and Bob, the admin, decided it; Bob was flagged too.
-		flag("flg-del-ada", "DISMISSED", Instant.now(), "flg-del-bob");
-		flag("flg-del-bob", "DISMISSED", Instant.now(), "flg-del-bob");
+		flag("flg-del-ada", "DISMISSED", clock.instant(), "flg-del-bob");
+		flag("flg-del-bob", "DISMISSED", clock.instant(), "flg-del-bob");
 
 		deletion.delete("flg-del-bob");
 
@@ -320,7 +332,7 @@ class PrivacyTest {
 	 * decided_at as given.
 	 */
 	private void flag(String login, String status, Instant decidedAt, String decidedBy) {
-		flag(login, status, decidedAt, decidedBy, Instant.now());
+		flag(login, status, decidedAt, decidedBy, clock.instant());
 	}
 
 	private void flag(String login, String status, Instant decidedAt, String decidedBy, Instant flaggedAt) {

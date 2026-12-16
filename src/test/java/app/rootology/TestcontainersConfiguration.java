@@ -1,12 +1,15 @@
 package app.rootology;
 
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.neo4j.Neo4jContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
+
+import java.time.Clock;
 
 /**
  * Postgres, Neo4j and Mailpit for tests that start a Spring context (needs Docker). Same
@@ -45,6 +48,19 @@ public class TestcontainersConfiguration {
 			registry.add("rootology.test.mailpit-api",
 					() -> "http://" + Containers.mailpit.getHost() + ":" + Containers.mailpit.getMappedPort(8025));
 		};
+	}
+
+	/**
+	 * "Now" for tests ({@link TestClock}): 15 November 2026, 10:00 in Rome. An answer
+	 * that depends on the month stays the same on any day, so a test that reads the app's
+	 * clock does not pass in the month it was written and fail later (#192). A test that
+	 * needs the real time, or another day, overrides the bean with {@code @TestBean} as
+	 * before.
+	 */
+	@Bean
+	@Primary
+	Clock testClock() {
+		return TestClock.fixed();
 	}
 
 	/**

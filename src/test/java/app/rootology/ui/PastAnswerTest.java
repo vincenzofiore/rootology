@@ -46,6 +46,10 @@ class PastAnswerTest {
 	@Autowired
 	SpaceService spaces;
 
+	/** The app's clock, fixed by the test configuration (#192). */
+	@Autowired
+	java.time.Clock clock;
+
 	@Autowired
 	GardenService gardens;
 
@@ -92,10 +96,10 @@ class PastAnswerTest {
 				+ "VALUES (?, ?, ?, 'ask', 'Cosa semino?', 0, 0, 0, false, 0, '{}'::text[], 0.9, false, "
 				+ "'rule', '{tomato}'::text[], false, 'Oggi sì: pomodoro.', ?, '{agera5}'::text[], false, ?)")
 			.params(processId, space, login, "[{\"kind\":\"FROST_UNKNOWN\",\"args\":[\"basil\"]}]",
-					Timestamp.from(Instant.now()))
+					Timestamp.from(clock.instant()))
 			.update();
 		AskView ask = new AskView(pipeline, sources, new CurrentUser(spaces, login), enrichment, usage, gardens, crops,
-				knowledge, geoNames, cells, runHistory, java.time.Clock.systemUTC());
+				knowledge, geoNames, cells, runHistory, clock);
 
 		ask.beforeEnter(opening(space, processId));
 
@@ -117,10 +121,10 @@ class PastAnswerTest {
 				+ "answered_by_human, answer_text, notes_json, sources, off_domain, finished_at) "
 				+ "VALUES (?, ?, ?, 'ask', 'Cosa semino?', 0, 0, 0, false, 0, '{}'::text[], 0.9, false, "
 				+ "'rule', '{tomato}'::text[], false, 'Oggi sì: pomodoro.', null, null, false, ?)")
-			.params(processId, space, login, Timestamp.from(Instant.now()))
+			.params(processId, space, login, Timestamp.from(clock.instant()))
 			.update();
 		AskView ask = new AskView(pipeline, sources, new CurrentUser(spaces, login), enrichment, usage, gardens, crops,
-				knowledge, geoNames, cells, runHistory, java.time.Clock.systemUTC());
+				knowledge, geoNames, cells, runHistory, clock);
 
 		ask.beforeEnter(opening(space, processId));
 
@@ -156,7 +160,7 @@ class PastAnswerTest {
 			.params(UUID.randomUUID().toString(), space, login, Timestamp.from(Instant.parse("2026-11-15T10:00:00Z")))
 			.update();
 		AskView ask = new AskView(pipeline, sources, new CurrentUser(spaces, login), enrichment, usage, gardens, crops,
-				knowledge, geoNames, cells, runHistory, java.time.Clock.systemUTC());
+				knowledge, geoNames, cells, runHistory, clock);
 
 		ask.beforeEnter(opening(space, "none"));
 
@@ -245,13 +249,13 @@ class PastAnswerTest {
 				+ "answered_by_human, answer_text, off_domain, finished_at) "
 				+ "VALUES (?, ?, ?, 'ask', ?, 0, 0, 0, false, 0, '{}'::text[], 0.9, false, 'rule', " + answer
 				+ "::text[], false, 'La risposta.', false, ?)")
-			.params(UUID.randomUUID().toString(), space, login, question, Timestamp.from(Instant.now()))
+			.params(UUID.randomUUID().toString(), space, login, question, Timestamp.from(clock.instant()))
 			.update();
 	}
 
 	private AskView askView(String login) {
 		return new AskView(pipeline, sources, new CurrentUser(spaces, login), enrichment, usage, gardens, crops,
-				knowledge, geoNames, cells, runHistory, java.time.Clock.systemUTC());
+				knowledge, geoNames, cells, runHistory, clock);
 	}
 
 	/**
@@ -272,7 +276,7 @@ class PastAnswerTest {
 				+ "VALUES (?, ?, ?, ?, 'ask', ?, 0, 0, 0, false, 0, '{}'::text[], 0.4, ?, "
 				+ "'confidence below threshold', '{}'::text[], false, null, ?, ?, ?)")
 			.params(processId, space, garden, login, question, escalated, context, offDomain,
-					Timestamp.from(Instant.now()))
+					Timestamp.from(clock.instant()))
 			.update();
 		return processId;
 	}

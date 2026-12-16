@@ -27,7 +27,7 @@ class FirstStepsTest {
 			null, null, null);
 
 	private static final PlantingSummary PLANTING = new PlantingSummary(1, 1, "Aiuola 1", PlotKind.GROUND, "tomato",
-			"Pomodoro", PlantingMethod.TRANSPLANTED, LocalDate.now(), null, null);
+			"Pomodoro", PlantingMethod.TRANSPLANTED, LocalDate.of(2026, 11, 15), null, null);
 
 	@Test
 	void aNewGardenHasEveryStepToDo() {

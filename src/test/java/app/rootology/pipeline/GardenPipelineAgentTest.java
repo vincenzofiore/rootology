@@ -32,6 +32,10 @@ class GardenPipelineAgentTest extends PipelineContext {
 	@Autowired
 	GardenPipeline pipeline;
 
+	/** The app's clock, fixed by the test configuration (#192). */
+	@Autowired
+	java.time.Clock clock;
+
 	@Autowired
 	RunHistory history;
 

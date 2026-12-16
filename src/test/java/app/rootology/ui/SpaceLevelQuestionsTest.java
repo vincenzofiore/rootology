@@ -32,7 +32,6 @@ import org.springframework.context.annotation.Import;
 
 import java.io.InputStream;
 import java.sql.Timestamp;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -57,6 +56,10 @@ class SpaceLevelQuestionsTest {
 
 	@Autowired
 	SpaceService spaces;
+
+	/** The app's clock, fixed by the test configuration (#192). */
+	@Autowired
+	java.time.Clock clock;
 
 	@Autowired
 	GardenService gardens;
@@ -110,7 +113,7 @@ class SpaceLevelQuestionsTest {
 			.thenReturn(new PipelineAnswer("ask", List.of("Basilico"), 0.8, true, true, login, "Fatto", List.of(),
 					List.of(), null));
 		AskView view = new AskView(mocked, sources, new CurrentUser(spaces, login), enrichment, usage, gardens, crops,
-				knowledge, geoNames, cells, runHistory, java.time.Clock.systemUTC());
+				knowledge, geoNames, cells, runHistory, clock);
 
 		// Questions with the waiting ones open (#132), where the old waiting questions
 		// page now leads.
@@ -160,7 +163,7 @@ class SpaceLevelQuestionsTest {
 		insertRun(space, 0, login, "Cosa seminare a novembre?", null);
 
 		AskView ask = new AskView(pipeline, sources, new CurrentUser(spaces, login), enrichment, usage, gardens, crops,
-				knowledge, geoNames, cells, runHistory, java.time.Clock.systemUTC());
+				knowledge, geoNames, cells, runHistory, clock);
 		ask.beforeEnter(spaceLevel(space));
 
 		HistoryPanel history = ask.historyPanel();
@@ -215,7 +218,7 @@ class SpaceLevelQuestionsTest {
 							new app.rootology.decision.Decision(List.of(), 0.4, true, "confidence below threshold")),
 					json.writeValueAsString(new app.rootology.decision.GraphFacts(List.of(), List.of())),
 					json.writeValueAsString(app.rootology.pipeline.NoiseProfile.NONE), null,
-					Timestamp.from(Instant.now()))
+					Timestamp.from(clock.instant()))
 			.update();
 	}
 
@@ -234,19 +237,19 @@ class SpaceLevelQuestionsTest {
 				+ "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, false, 0, '{}'::text[], 0.9, false, 'rule', "
 				+ "'{}'::text[], false, 'Testo della risposta', ?, false, ?)")
 			.params(UUID.randomUUID().toString(), space, garden > 0 ? garden : null, login, "ui-" + System.nanoTime(),
-					question, context, Timestamp.from(Instant.now()))
+					question, context, Timestamp.from(clock.instant()))
 			.update();
 	}
 
 	/** A waiting question in memory, for the page that only reads and answers (#109). */
-	private static PendingReview review(long space, long garden, String login, String question, String gardenName) {
+	private PendingReview review(long space, long garden, String login, String question, String gardenName) {
 		ContextSnapshot snapshot = gardenName == null ? null : new ContextSnapshot("Casa", gardenName, "CENTRO",
 				ContextSnapshot.ZoneFrom.DEFAULT, "NOVEMBER", ContextSnapshot.MonthFrom.DEFAULT, null);
 		return new PendingReview(UUID.randomUUID().toString(),
 				new app.rootology.pipeline.RunContext(space, garden, login),
 				new app.rootology.pipeline.Question("ask", question),
 				new app.rootology.decision.Decision(List.of(), 0.4, true, "confidence below threshold"), snapshot,
-				List.of(), Instant.now());
+				List.of(), clock.instant());
 	}
 
 	private static BeforeEnterEvent spaceLevel(long spaceId) {

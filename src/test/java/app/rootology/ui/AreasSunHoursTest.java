@@ -120,7 +120,7 @@ class AreasSunHoursTest {
 			.orElseThrow();
 		Icon icon = (Icon) sun.getChildren().filter(Icon.class::isInstance).findFirst().orElseThrow();
 		assertThat(icon.getElement().getAttribute("icon")).as("the level of the season of the visit")
-			.isEqualTo(glyph(area.directSunIn(LocalDate.now(DateText.ITALY).getMonth())));
+			.isEqualTo(glyph(area.directSunIn(LocalDate.now(clock).getMonth())));
 		assertThat(String.valueOf(icon.getElement().getAttribute("aria-label"))).as("the same sentence as the tooltip")
 			.isEqualTo(icon.getTooltip().getText())
 			.contains("area.sun.tooltip", "area.sun.declared");

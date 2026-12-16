@@ -45,8 +45,12 @@ class LightFactsTest {
 	@Autowired
 	KnowledgeGraph knowledge;
 
+	/** The app's clock, fixed by the test configuration (#192). */
+	@Autowired
+	java.time.Clock clock;
+
 	private LightFacts facts() {
-		return new LightFacts(gardens, knowledge, java.time.Clock.systemDefaultZone());
+		return new LightFacts(gardens, knowledge, clock);
 	}
 
 	private RunContext garden(String login, String plotName, DirectSun sun, Integer summer, Integer winter) {
@@ -80,7 +84,7 @@ class LightFactsTest {
 	 */
 	private QuestionContext context(RunContext run, QueryKind kind, String plotName, String month) {
 		return new ContextResolver(spaces, gardens, cells, new app.rootology.garden.GardenClimate(cells), geoNames,
-				java.time.Clock.systemDefaultZone())
+				clock)
 			.resolve(new Intent(kind, plotName, null, "it", null, month), run);
 	}
 

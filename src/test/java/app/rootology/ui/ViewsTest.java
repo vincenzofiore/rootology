@@ -76,6 +76,7 @@ class ViewsTest {
 	@Autowired
 	ClimateWindows climateWindows;
 
+	/** The app's clock, fixed by the test configuration (#192). */
 	@Autowired
 	java.time.Clock clock;
 
@@ -278,7 +279,7 @@ class ViewsTest {
 		assertThat(view.what(alert)).isEqualTo("Rischio gelo");
 		assertThat(view.status(alert)).isEmpty();
 
-		java.time.Instant now = java.time.Instant.now();
+		java.time.Instant now = clock.instant();
 		app.rootology.notifications.NotificationView answered = new app.rootology.notifications.NotificationView(3, 1,
 				0, "ESCALATION_ANSWERED", "p-2", "title", "body", now, now, now, "ada", null, null);
 		assertThat(view.what(answered)).contains("notifications.answered");
@@ -313,19 +314,19 @@ class ViewsTest {
 		return event;
 	}
 
-	private static app.rootology.notifications.NotificationView notification(long spaceId) {
+	private app.rootology.notifications.NotificationView notification(long spaceId) {
 		return notification(spaceId, 0);
 	}
 
-	private static app.rootology.notifications.NotificationView weather(long spaceId, long gardenId) {
+	private app.rootology.notifications.NotificationView weather(long spaceId, long gardenId) {
 		return new app.rootology.notifications.NotificationView(2, spaceId, gardenId, "WEATHER_ALERT", null,
-				"Rischio gelo", "Minima prevista", java.time.Instant.now(), null, null, null,
+				"Rischio gelo", "Minima prevista", clock.instant(), null, null, null,
 				"frost:" + gardenId + ":2026-11-12", null);
 	}
 
-	private static app.rootology.notifications.NotificationView notification(long spaceId, long gardenId) {
+	private app.rootology.notifications.NotificationView notification(long spaceId, long gardenId) {
 		return new app.rootology.notifications.NotificationView(1, spaceId, gardenId, "ESCALATION_WAITING", "p-1",
-				"title", "body", java.time.Instant.now(), null, null, null, null, "mia");
+				"title", "body", clock.instant(), null, null, null, null, "mia");
 	}
 
 	@Autowired
@@ -409,8 +410,7 @@ class ViewsTest {
 	@Test
 	@org.springframework.security.test.context.support.WithMockUser(username = "views-test-user", roles = "CURATOR")
 	void curatorViewBuildsAndIsForCuratorsOnly() {
-		assertThat(new CuratorView(enrichment, crops, knowledge, viewer(), history, java.time.Clock.systemUTC())
-			.getChildren()).isNotEmpty();
+		assertThat(new CuratorView(enrichment, crops, knowledge, viewer(), history, clock).getChildren()).isNotEmpty();
 		assertThat(CuratorView.class.getAnnotation(jakarta.annotation.security.RolesAllowed.class).value())
 			.containsExactly("CURATOR");
 	}
@@ -518,7 +518,7 @@ class ViewsTest {
 		NotificationsView view = new NotificationsView(notificationService, gardens, me, clock);
 
 		NotificationsView.Target target = view.target(new app.rootology.notifications.NotificationView(3, mine, 0,
-				"ESCALATION_ANSWERED", "p-7", "title", "body", java.time.Instant.now(), null, null, null, null, "mia"));
+				"ESCALATION_ANSWERED", "p-7", "title", "body", clock.instant(), null, null, null, null, "mia"));
 
 		assertThat(target.view()).isEqualTo(AskView.class);
 		assertThat(target.query().getSingleParameter(AskView.RUN)).contains("p-7");

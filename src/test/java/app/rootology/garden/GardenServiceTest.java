@@ -37,6 +37,10 @@ class GardenServiceTest {
 	@Autowired
 	PlantingRepository plantings;
 
+	/** The app's clock, fixed by the test configuration (#192). */
+	@Autowired
+	java.time.Clock clock;
+
 	private long spaceOf(String login) {
 		spaces.signedIn(login);
 		return app.rootology.TestSpaces.personal(spaces, login);
@@ -277,8 +281,8 @@ class GardenServiceTest {
 		assertThatThrownBy(() -> gardens.gardens(mine, "jack")).isInstanceOf(SpaceAccessException.class);
 		assertThatThrownBy(() -> gardens.plots(theirs, "jack", garden.id()))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(
-				() -> gardens.plant(theirs, "jack", bed.id(), "tomato", PlantingMethod.SOWN, LocalDate.now(), null))
+		assertThatThrownBy(() -> gardens.plant(theirs, "jack", bed.id(), "tomato", PlantingMethod.SOWN,
+				LocalDate.now(clock), null))
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> gardens.deletePlot(theirs, "jack", bed.id()))
 			.isInstanceOf(IllegalArgumentException.class);
@@ -425,7 +429,7 @@ class GardenServiceTest {
 		assertThatThrownBy(() -> gardens.saveGarden(space, "kara", null, "X", null, new BigDecimal("95"), null))
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(
-				() -> gardens.plant(space, "kara", bed.id(), "papaya", PlantingMethod.SOWN, LocalDate.now(), null))
+				() -> gardens.plant(space, "kara", bed.id(), "papaya", PlantingMethod.SOWN, LocalDate.now(clock), null))
 			.isInstanceOf(IllegalArgumentException.class);
 		PlantingSummary carrots = gardens.plant(space, "kara", bed.id(), "carrot", PlantingMethod.SOWN,
 				LocalDate.of(2026, 3, 1), null);

@@ -19,6 +19,28 @@ Take the first level that can test the behaviour:
 
 Each new context costs 3-4 s of every build (see the numbers of #174 below).
 
+## A fixed "now" in tests (#192)
+
+Every Spring test gets a fixed `Clock` bean: `TestcontainersConfiguration` defines a `@Primary` bean
+returning `TestClock.fixed()`, 15 November 2026, 10:00 in Rome, the same instant `pipeline.PipelineContext`
+used to fix. A question that depends on the month therefore gives the same answer any day: no test passes in
+the month it was written and fails later.
+
+- To move time, or to ask for the real time, override the bean in the shared base of the group with
+  `@TestBean Clock clock` (`SettableClockContext` moves it, `WeatherAlertsTest` fixes a day of its own). A copy in
+  each class would be a new context: see "One context per group" below.
+- A plain unit test that builds a bean by hand takes `TestClock.fixed()`.
+- Build the test's rows and dates from the injected `Clock` (`clock.instant()`, `LocalDate.now(clock)`), never
+  from `Instant.now()`: a row written with the real time and read against the fixed clock is a month away.
+  A few readers in `src/main` still read the machine's time (the list frozen in `src/test/resources/archunit-store`),
+  among them `WeatherService`'s Spring constructor and `HistoryPanel`'s period filter; a test that mixes them
+  writes its row with the real time, and says so in a comment.
+
+`ArchitectureTest.testsNeverReadTheRealTime` keeps it that way: no test class calls `Instant.now()`,
+`LocalDate.now()`, `Clock.system*()` or `System.currentTimeMillis()`. `LocalDate.now(clock)` and the other forms
+that take a `Clock`, and `TestClock`, are the right way. The violations that existed when the rule came in are
+frozen with the others, so only a new one fails.
+
 ## Code quality gates (#151)
 
 `./mvnw verify` also runs PMD, CPD and JaCoCo, so CI runs them with the tests:

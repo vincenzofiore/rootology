@@ -44,6 +44,10 @@ class CrossSpaceAccessTest {
 	@Autowired
 	app.rootology.notifications.NotificationService notificationService;
 
+	/** The app's clock, fixed by the test configuration (#192). */
+	@Autowired
+	java.time.Clock clock;
+
 	@Autowired
 	SpaceService spaces;
 
@@ -167,7 +171,7 @@ class CrossSpaceAccessTest {
 			.id();
 		GardensView intrudersOverview = new GardensView(gardens, geoNames, session(intruder, intruderSpace), cells,
 				pipeline, weather, notificationService, org.mockito.Mockito.mock(QuestionDialogs.class),
-				"https://tiles.openfreemap.org/styles/liberty", "", java.time.Clock.systemUTC());
+				"https://tiles.openfreemap.org/styles/liberty", "", clock);
 		intrudersOverview.beforeEnter(entering(intruderSpace));
 		assertThat(mapIds(intrudersOverview)).doesNotContain(located);
 		assertThat(intrudersOverview.map().select(Long.toString(located))).as("and the map refuses to select it")
@@ -175,7 +179,7 @@ class CrossSpaceAccessTest {
 
 		GardensView victimsOverview = new GardensView(gardens, geoNames, session(victim, victimSpace), cells, pipeline,
 				weather, notificationService, org.mockito.Mockito.mock(QuestionDialogs.class),
-				"https://tiles.openfreemap.org/styles/liberty", "", java.time.Clock.systemUTC());
+				"https://tiles.openfreemap.org/styles/liberty", "", clock);
 		victimsOverview.beforeEnter(entering(victimSpace));
 		assertThat(victimsOverview.map().select(Long.toString(located))).hasValue(located);
 	}

@@ -42,6 +42,10 @@ class GardenContextTest {
 	@Autowired
 	app.rootology.notifications.NotificationService notificationService;
 
+	/** The app's clock, fixed by the test configuration (#192). */
+	@Autowired
+	java.time.Clock clock;
+
 	@Autowired
 	app.rootology.history.RunHistory runHistory;
 
@@ -163,12 +167,11 @@ class GardenContextTest {
 		// Opened guest-first: the session's space ends up being the shared one, then the
 		// own one.
 		GardensView guestOverview = new GardensView(gardens, null, session, cells, pipeline, weather,
-				notificationService, org.mockito.Mockito.mock(QuestionDialogs.class), STYLE, "",
-				java.time.Clock.systemUTC());
+				notificationService, org.mockito.Mockito.mock(QuestionDialogs.class), STYLE, "", clock);
 		guestOverview.beforeEnter(enteringSpace(shared));
 		assertThat(guestOverview.showsGardenActions()).as("a guest changes nothing").isFalse();
 		GardensView ownOverview = new GardensView(gardens, null, session, cells, pipeline, weather, notificationService,
-				org.mockito.Mockito.mock(QuestionDialogs.class), STYLE, "", java.time.Clock.systemUTC());
+				org.mockito.Mockito.mock(QuestionDialogs.class), STYLE, "", clock);
 		ownOverview.beforeEnter(enteringSpace(own));
 		assertThat(ownOverview.showsGardenActions()).as("the owner does").isTrue();
 		assertThat(guestOverview.showsGardenActions()).as("the other page keeps its own answer").isFalse();
@@ -260,6 +263,8 @@ class GardenContextTest {
 					json.writeValueAsString(
 							new app.rootology.decision.GraphFacts(java.util.List.of(), java.util.List.of())),
 					json.writeValueAsString(app.rootology.pipeline.NoiseProfile.NONE),
+					// The real time: HistoryPanel's period filter does not read the
+					// Clock bean yet (#192).
 					java.sql.Timestamp.from(java.time.Instant.now()))
 			.update();
 	}
@@ -273,7 +278,7 @@ class GardenContextTest {
 		CurrentUser session = new CurrentUser(spaces, login);
 		Queued queued = new Queued();
 		AskView view = new AskView(pipeline, sources, session, enrichment, usage, gardens, crops, knowledge, geoNames,
-				cells, runHistory, queued, java.time.Clock.systemUTC());
+				cells, runHistory, queued, clock);
 
 		view.beforeEnter(asking(space, garden, "Cosa posso seminare adesso?"));
 		assertThat(queued.queued).isEqualTo(1);
@@ -320,7 +325,7 @@ class GardenContextTest {
 
 	private AskView askView(CurrentUser session) {
 		return new AskView(pipeline, sources, session, enrichment, usage, gardens, crops, knowledge, geoNames, cells,
-				runHistory, java.time.Clock.systemUTC());
+				runHistory, clock);
 	}
 
 	/** The map's style: nothing is fetched here, the map is inspected as data (#66). */
