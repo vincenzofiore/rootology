@@ -6,6 +6,10 @@ What each version of Rootology brings, for the people who use it and run it. The
 
 ## [Unreleased]
 
+### Changed
+
+- A morning weather alert says when the region's official warnings are not available, so that silence is not read as "no warnings"; no separate notification is sent for it (#198).
+
 ### Fixed
 
 - A service that keeps failing and recovering, like MeteoAlarm answering HTTP 500 on and off, now emails the admins at most once every 6 hours instead of at every reopening of its circuit (#197).

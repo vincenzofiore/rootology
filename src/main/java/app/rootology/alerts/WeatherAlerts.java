@@ -361,7 +361,8 @@ public class WeatherAlerts {
 
 	/** One weather alert to every member of the space; 1 when it reached someone new. */
 	private int alerted(GrowingGarden garden, String key, String title, String body) {
-		int notified = notifications.weatherAlert(garden.spaceId(), garden.garden().id(), key, title, body);
+		int notified = notifications.weatherAlert(garden.spaceId(), garden.garden().id(), key, title,
+				body + official.unavailableNote(garden));
 		return notified > 0 ? 1 : 0;
 	}
 

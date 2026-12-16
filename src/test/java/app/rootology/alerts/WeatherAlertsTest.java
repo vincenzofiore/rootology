@@ -387,6 +387,35 @@ class WeatherAlertsTest {
 	}
 
 	@Test
+	void aComputedAlertSaysWhenTheOfficialWarningsAreNotAvailable() {
+		String note = "Allerte ufficiali non disponibili";
+		when(weather.around(any(), any(), any())).thenReturn(Optional.empty());
+		gardenWithRegion("og-stale", "IT", "01", "42.21", "13.61");
+		gardenWithRegion("og-stale-abroad", "FR", "11", "42.21", "13.61");
+		Optional<Forecast> windy = series(
+				i -> new ForecastHour(START.plus(i, ChronoUnit.HOURS), 15.0, 70.0, 0.0, 1, null, 12.0));
+		when(weather.around(eq(new BigDecimal("42.21")), eq(new BigDecimal("13.61")), any())).thenReturn(windy);
+		when(official.stale()).thenReturn(true);
+
+		alerts.check();
+
+		assertThat(weatherOf("og-stale")).as("in the wind alert, not one of its own")
+			.singleElement()
+			.satisfies(n -> assertThat(n.body()).contains("wind-v1").contains(note));
+		assertThat(weatherOf("og-stale-abroad")).as("no official warnings are expected there")
+			.singleElement()
+			.satisfies(n -> assertThat(n.body()).doesNotContain(note));
+
+		gardenWithRegion("og-fresh", "IT", "01", "42.21", "13.61");
+		when(official.stale()).thenReturn(false);
+
+		alerts.check();
+
+		assertThat(weatherOf("og-fresh")).singleElement()
+			.satisfies(n -> assertThat(n.body()).contains("wind-v1").doesNotContain(note));
+	}
+
+	@Test
 	void anEmptyRegionSaysNothing() {
 		when(weather.around(any(), any(), any())).thenReturn(Optional.empty());
 		abruzzoGarden("og-gina");
