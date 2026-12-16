@@ -227,6 +227,8 @@ public class GardenPipelineAgent {
 				too. A part of a garden or of a home (terrazzo, balcone, davanzale, giardino, orto, aiuola, \
 				vaso, vasi, serra, terrace, balcony, pot, bed, greenhouse), a garden's or a plot's name and \
 				"here" or "qui" are not a place: place stays null for them.
+				"now", "today" and "this month" ("adesso", "ora", "oggi", "questo mese") do not name a month: \
+				month stays null for them, whatever today's date is.
 				""");
 		if (!names.gardens().isEmpty()) {
 			block.append("""

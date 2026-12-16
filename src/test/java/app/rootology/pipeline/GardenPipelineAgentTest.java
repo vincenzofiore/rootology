@@ -769,10 +769,11 @@ class GardenPipelineAgentTest extends PipelineContext {
 		// The suite's prompt is the one it always had: no block at all.
 		assertThat(suite).isEqualTo(GardenPipelineAgent.UNDERSTAND_PROMPT.formatted("", question.text()))
 			.contains("otherwise null.\nDo not answer the question.")
-			.doesNotContain("place:", "garden:", "The gardens:")
+			.doesNotContain("place:", "garden:", "The gardens:", "this month")
 			.endsWith("Question: Cosa semino nel davanzale?\n");
 		assertThat(emptySpace).as("a place is asked even with no names to show")
-			.contains("place: the town or place the question names", "A part of a country")
+			.contains("place: the town or place the question names", "A part of a country", "\"this month\"",
+					"month stays null for them, whatever today's date is")
 			.doesNotContain("The gardens:")
 			.endsWith("Question: Cosa semino nel davanzale?\n");
 		assertThat(space)
