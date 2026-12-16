@@ -6,6 +6,7 @@ import app.rootology.garden.GardenViews.PlantingSummary;
 import app.rootology.garden.GardenViews.PlotSummary;
 import app.rootology.spaces.SpaceAccessException;
 import app.rootology.spaces.SpaceService;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,6 +34,9 @@ class GardenServiceTest {
 	@Autowired
 	SpaceService spaces;
 
+	@Autowired
+	PlantingRepository plantings;
+
 	private long spaceOf(String login) {
 		spaces.signedIn(login);
 		return app.rootology.TestSpaces.personal(spaces, login);
@@ -54,6 +58,23 @@ class GardenServiceTest {
 		assertThat(gardens.plots(space, "gina", terrace.id())).extracting(PlotSummary::name).containsExactly("Big pot");
 		assertThat(gardens.plantings(space, "gina", pot.id())).extracting(PlantingSummary::cropName)
 			.containsExactly("Basilico", "Pomodoro");
+	}
+
+	@Test
+	void thePlantingsOfEveryGardenComeWithTheirAreaAndGardenLoaded() {
+		long space = spaceOf("planting-fetch");
+		GardenSummary terrace = gardens.saveGarden(space, "planting-fetch", null, "Terrace", "Roma", null, null);
+		PlotSummary pot = gardens.savePlot(space, "planting-fetch", terrace.id(), null, "Pot", PlotKind.POT,
+				Soil.POTTING_MIX, null);
+		gardens.plant(space, "planting-fetch", pot.id(), "tomato", PlantingMethod.TRANSPLANTED,
+				LocalDate.of(2026, 4, 20), null);
+
+		assertThat(plantings.findAllWithPlotAndGarden()).filteredOn(p -> p.getPlot().getId().equals(pot.id()))
+			.singleElement()
+			.satisfies(p -> {
+				assertThat(Hibernate.isInitialized(p.getPlot())).isTrue();
+				assertThat(Hibernate.isInitialized(p.getPlot().getGarden())).isTrue();
+			});
 	}
 
 	@Test

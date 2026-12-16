@@ -376,11 +376,6 @@ public class GardenService {
 	}
 
 	/**
-	 * For system jobs, not for people (weather alerts, #37): every garden with
-	 * coordinates and what grows in it on that day, across all spaces. No person acts
-	 * here, so there is no membership check; never shown as such in the UI.
-	 */
-	/**
 	 * For system jobs, not for people: every garden with coordinates, across all spaces,
 	 * without what grows in it. The morning alerts read the zone and the day of each
 	 * before asking for its growing (#158).
@@ -394,10 +389,15 @@ public class GardenService {
 			.toList();
 	}
 
+	/**
+	 * For system jobs, not for people (weather alerts, #37): every garden with
+	 * coordinates and what grows in it on that day, across all spaces. No person acts
+	 * here, so there is no membership check; never shown as such in the UI.
+	 */
 	@Transactional(readOnly = true)
 	public List<GardenViews.GrowingGarden> locatedGardensGrowing(LocalDate day) {
 		java.util.Map<Long, List<PlantingSummary>> byGarden = new java.util.HashMap<>();
-		plantings.findAll()
+		plantings.findAllWithPlotAndGarden()
 			.stream()
 			.filter(p -> p.isGrowingOn(day))
 			.forEach(p -> byGarden.computeIfAbsent(p.getPlot().getGarden().getId(), k -> new java.util.ArrayList<>())

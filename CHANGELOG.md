@@ -9,6 +9,7 @@ What each version of Rootology brings, for the people who use it and run it. The
 ### Fixed
 
 - A service that keeps failing and recovering, like MeteoAlarm answering HTTP 500 on and off, now emails the admins at most once every 6 hours instead of at every reopening of its circuit (#197).
+- An area deleted while the morning weather alerts are being prepared can no longer stop them for every garden (#201).
 
 ## [0.7.0] - 2026-12-11
 
