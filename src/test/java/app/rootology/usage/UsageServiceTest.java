@@ -28,32 +28,32 @@ class UsageServiceTest extends SettableClockContext {
 	@Test
 	void theDailyLimitStopsQuestionsUntilMidnightInItaly() {
 		now = Instant.parse("2026-11-04T22:30:00Z"); // 23:30 in Italy: still today
-		usage.record("Mara", 1, UsageKind.QUESTION, QUESTION);
-		usage.record("mara", 1, UsageKind.REVIEW, new RunUsage(1, 300, 40, 0.001, 0));
+		usage.record("us-Mara", 1, UsageKind.QUESTION, QUESTION);
+		usage.record("us-mara", 1, UsageKind.REVIEW, new RunUsage(1, 300, 40, 0.001, 0));
 		for (int i = 1; i < dailyLimit; i++) {
-			usage.requireQuestionAvailable("mara");
-			usage.record("mara", 1, UsageKind.QUESTION, QUESTION);
+			usage.requireQuestionAvailable("us-mara");
+			usage.record("us-mara", 1, UsageKind.QUESTION, QUESTION);
 		}
 
-		assertThat(usage.today("MARA")).isEqualTo(new UsageService.Today(dailyLimit, dailyLimit));
-		assertThatThrownBy(() -> usage.requireQuestionAvailable("mara")).isInstanceOf(UsageLimitException.class)
+		assertThat(usage.today("US-MARA")).isEqualTo(new UsageService.Today(dailyLimit, dailyLimit));
+		assertThatThrownBy(() -> usage.requireQuestionAvailable("us-mara")).isInstanceOf(UsageLimitException.class)
 			.hasMessageContaining(dailyLimit + " questions for today");
 
 		now = Instant.parse("2026-11-04T23:05:00Z"); // 00:05 in Italy: a new day
-		assertThat(usage.today("mara").used()).isZero();
-		usage.requireQuestionAvailable("mara");
+		assertThat(usage.today("us-mara").used()).isZero();
+		usage.requireQuestionAvailable("us-mara");
 	}
 
 	@Test
-	@WithMockUser(username = "root", roles = "ADMIN")
+	@WithMockUser(username = "us-root", roles = "ADMIN")
 	void anAdminSeesUsageAndSetsPersonalLimits() {
 		now = Instant.parse("2026-11-04T10:00:00Z");
-		usage.record("nico", 3, UsageKind.QUESTION, QUESTION);
-		usage.record("nico", 3, UsageKind.QUESTION, QUESTION);
-		usage.setLimit("root", "Nico", 5);
+		usage.record("us-nico", 3, UsageKind.QUESTION, QUESTION);
+		usage.record("us-nico", 3, UsageKind.QUESTION, QUESTION);
+		usage.setLimit("us-root", "us-Nico", 5);
 
-		assertThat(usage.today("nico")).isEqualTo(new UsageService.Today(2, 5));
-		assertThat(usage.report(7)).filteredOn(u -> u.login().equals("nico")).singleElement().satisfies(u -> {
+		assertThat(usage.today("us-nico")).isEqualTo(new UsageService.Today(2, 5));
+		assertThat(usage.report(7)).filteredOn(u -> u.login().equals("us-nico")).singleElement().satisfies(u -> {
 			assertThat(u.questionsToday()).isEqualTo(2);
 			assertThat(u.promptTokens()).isEqualTo(2400);
 			assertThat(u.costUsd()).isEqualTo(0.0098, org.assertj.core.data.Offset.offset(1e-9));
@@ -62,16 +62,16 @@ class UsageServiceTest extends SettableClockContext {
 			assertThat(u.personalLimit()).isTrue();
 		});
 
-		usage.setLimit("root", "nico", null);
-		assertThat(usage.today("nico").limit()).isEqualTo(dailyLimit);
-		assertThatThrownBy(() -> usage.setLimit("root", "nico", -1)).isInstanceOf(IllegalArgumentException.class);
+		usage.setLimit("us-root", "us-nico", null);
+		assertThat(usage.today("us-nico").limit()).isEqualTo(dailyLimit);
+		assertThatThrownBy(() -> usage.setLimit("us-root", "us-nico", -1)).isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test
-	@WithMockUser(username = "olaf")
+	@WithMockUser(username = "us-olaf")
 	void onlyAnAdminSeesUsageOrChangesLimits() {
 		assertThatThrownBy(() -> usage.report(7)).isInstanceOf(AccessDeniedException.class);
-		assertThatThrownBy(() -> usage.setLimit("olaf", "olaf", 100)).isInstanceOf(AccessDeniedException.class);
+		assertThatThrownBy(() -> usage.setLimit("us-olaf", "us-olaf", 100)).isInstanceOf(AccessDeniedException.class);
 	}
 
 }

@@ -170,6 +170,28 @@ Rules for a new test:
 If a test needs an empty database, it says so and empties what it counts; it does not rely on the order of
 the classes.
 
+**Order is never part of a test.** A test depends only on what it made itself, never on what another test did,
+on the order of the classes, or on the order of the methods inside a class (the command
+below shuffles both): a login two methods share can carry the first one's gardens into the second, so give them
+separate logins or assert only on that test's own rows.
+
+**Emptying a whole table is the exception, never the rule.** Four classes do it on purpose, because what they
+check works on the whole table: `NotificationServiceTest` and `DigestFailureTest` delete the outbox (the digest
+words every waiting notification), `AccessRequestServiceTest` and `AccessNotificationsTest` delete the access
+requests (the daily cap counts them all). The classes run one at a time, so the table is only theirs while they
+run.
+
+**`@Transactional` on a test is not a general answer.** It is fine for a plain repository test, where the
+rollback undoes exactly what the test wrote. It hides the rest of the app: an after-commit listener never runs,
+another thread uses its own transaction and commits, and Neo4j and the mocks are not rolled back at all. A test
+that goes through a service, an event or a job uses a unique login instead, as above.
+
+The whole suite in another order, classes and methods, with the same seed for both:
+
+```
+./mvnw test -Dsurefire.runOrder=random -Dsurefire.runOrder.random.seed=<n> '-Djunit.jupiter.testmethod.order.default=org.junit.jupiter.api.MethodOrderer$Random' -Djunit.jupiter.execution.order.random.seed=<n>
+```
+
 ## Numbers (#98, macOS, Docker Desktop, one suite at a time)
 
 | | Before | After |

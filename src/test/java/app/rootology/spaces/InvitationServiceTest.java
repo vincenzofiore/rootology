@@ -34,24 +34,24 @@ class InvitationServiceTest {
 
 	@Test
 	void anInvitedPersonJoinsOnceAndTheLinkIsUsedUp() {
-		long garden = spaceOf("olga");
-		String token = invitations.create(garden, "olga", Role.MEMBER, null);
+		long garden = spaceOf("inv-olga");
+		String token = invitations.create(garden, "inv-olga", Role.MEMBER, null);
 
-		assertThat(invitations.admits(token, "pat", java.util.Set.of())).isTrue();
-		assertThat(invitations.accept(token, "Pat")).isEqualTo(garden);
+		assertThat(invitations.admits(token, "inv-pat", java.util.Set.of())).isTrue();
+		assertThat(invitations.accept(token, "inv-Pat")).isEqualTo(garden);
 
-		assertThat(spaces.isMember(garden, "pat")).isTrue();
-		assertThat(invitations.preview(token, "quinn").refusal()).isEqualTo("This invitation was already used");
-		assertThatThrownBy(() -> invitations.accept(token, "quinn")).isInstanceOf(SpaceAccessException.class);
-		assertThat(invitations.pending(garden, "olga")).isEmpty();
+		assertThat(spaces.isMember(garden, "inv-pat")).isTrue();
+		assertThat(invitations.preview(token, "inv-quinn").refusal()).isEqualTo("This invitation was already used");
+		assertThatThrownBy(() -> invitations.accept(token, "inv-quinn")).isInstanceOf(SpaceAccessException.class);
+		assertThat(invitations.pending(garden, "inv-olga")).isEmpty();
 	}
 
 	@Test
 	void anInvitationSaysWhetherItNamesAGitHubLogin() {
-		long garden = spaceOf("uma");
-		String forAnyone = invitations.create(garden, "uma", Role.MEMBER, null);
-		String forLogin = invitations.create(garden, "uma", Role.MEMBER, "only-this-one");
-		String forEmail = invitations.create(garden, "uma", Role.MEMBER, null, "someone@example.org");
+		long garden = spaceOf("inv-uma");
+		String forAnyone = invitations.create(garden, "inv-uma", Role.MEMBER, null);
+		String forLogin = invitations.create(garden, "inv-uma", Role.MEMBER, "only-this-one");
+		String forEmail = invitations.create(garden, "inv-uma", Role.MEMBER, null, "someone@example.org");
 
 		assertThat(invitations.boundToLogin(forAnyone)).isFalse();
 		assertThat(invitations.boundToLogin(forLogin)).isTrue();
@@ -62,8 +62,8 @@ class InvitationServiceTest {
 
 	@Test
 	void onlyTheHashOfTheTokenIsStored() {
-		long garden = spaceOf("rita");
-		String token = invitations.create(garden, "rita", Role.MEMBER, null);
+		long garden = spaceOf("inv-rita");
+		String token = invitations.create(garden, "inv-rita", Role.MEMBER, null);
 
 		assertThat(repository.findAll()).noneMatch(i -> token.equals(ReflectionAccess.tokenHash(i)));
 		assertThat(repository.findByTokenHash(InvitationService.hash(token))).isPresent();
@@ -71,38 +71,39 @@ class InvitationServiceTest {
 
 	@Test
 	void aRestrictedInvitationAdmitsOnlyThatAccount() {
-		long garden = spaceOf("sam");
-		String token = invitations.create(garden, "sam", Role.MEMBER, "Tina");
+		long garden = spaceOf("inv-sam");
+		String token = invitations.create(garden, "inv-sam", Role.MEMBER, "inv-Tina");
 
-		assertThat(invitations.admits(token, "uma", java.util.Set.of())).isFalse();
-		assertThat(invitations.admits(token, "tina", java.util.Set.of())).isTrue();
+		assertThat(invitations.admits(token, "inv-uma", java.util.Set.of())).isFalse();
+		assertThat(invitations.admits(token, "inv-tina", java.util.Set.of())).isTrue();
 	}
 
 	@Test
 	void revokedExpiredAndUnknownInvitationsAreRefused() {
-		long garden = spaceOf("vic");
-		String revoked = invitations.create(garden, "vic", Role.MEMBER, null);
-		long revokedId = invitations.pending(garden, "vic").getFirst().id();
-		invitations.revoke(garden, "vic", revokedId);
+		long garden = spaceOf("inv-vic");
+		String revoked = invitations.create(garden, "inv-vic", Role.MEMBER, null);
+		long revokedId = invitations.pending(garden, "inv-vic").getFirst().id();
+		invitations.revoke(garden, "inv-vic", revokedId);
 
 		String expired = "expired-token";
 		repository.save(new Invitation(spaceRepository.getReferenceById(garden), InvitationService.hash(expired),
-				Role.MEMBER, null, null, "vic", Instant.now().minusSeconds(3600), Instant.now().minusSeconds(60)));
+				Role.MEMBER, null, null, "inv-vic", Instant.now().minusSeconds(3600), Instant.now().minusSeconds(60)));
 
-		assertThat(invitations.preview(revoked, "walt").refusal()).isEqualTo("This invitation was revoked");
-		assertThat(invitations.preview(expired, "walt").refusal()).isEqualTo("This invitation has expired");
-		assertThat(invitations.preview("no-such-token", "walt").refusal()).isEqualTo("This invitation does not exist");
+		assertThat(invitations.preview(revoked, "inv-walt").refusal()).isEqualTo("This invitation was revoked");
+		assertThat(invitations.preview(expired, "inv-walt").refusal()).isEqualTo("This invitation has expired");
+		assertThat(invitations.preview("no-such-token", "inv-walt").refusal())
+			.isEqualTo("This invitation does not exist");
 	}
 
 	@Test
 	void onlyOwnersCreateOrSeeInvitations() {
-		long garden = spaceOf("xena");
-		String token = invitations.create(garden, "xena", Role.MEMBER, null);
-		invitations.accept(token, "yuri");
+		long garden = spaceOf("inv-xena");
+		String token = invitations.create(garden, "inv-xena", Role.MEMBER, null);
+		invitations.accept(token, "inv-yuri");
 
-		assertThatThrownBy(() -> invitations.create(garden, "yuri", Role.MEMBER, null))
+		assertThatThrownBy(() -> invitations.create(garden, "inv-yuri", Role.MEMBER, null))
 			.isInstanceOf(SpaceAccessException.class);
-		assertThatThrownBy(() -> invitations.pending(garden, "yuri")).isInstanceOf(SpaceAccessException.class);
+		assertThatThrownBy(() -> invitations.pending(garden, "inv-yuri")).isInstanceOf(SpaceAccessException.class);
 	}
 
 	/** Reads the stored hash without widening the entity's API. */

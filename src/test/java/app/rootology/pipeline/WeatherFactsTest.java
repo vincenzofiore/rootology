@@ -159,7 +159,7 @@ class WeatherFactsTest {
 				facts().frost(context(space("xavi", true), app.rootology.decision.QueryKind.SOW_NOW, "MARCH"), SOWABLE))
 			.isEqualTo(WeatherFacts.Result.NONE);
 		WeatherFacts.Result noCoordinates = facts()
-			.frost(context(space("yuri", false), app.rootology.decision.QueryKind.SOW_NOW, "NOVEMBER"), SOWABLE);
+			.frost(context(space("wf-yuri", false), app.rootology.decision.QueryKind.SOW_NOW, "NOVEMBER"), SOWABLE);
 		assertThat(noCoordinates.readings()).isEmpty();
 		assertThat(noCoordinates.notes()).singleElement()
 			.extracting(app.rootology.decision.Note::english)

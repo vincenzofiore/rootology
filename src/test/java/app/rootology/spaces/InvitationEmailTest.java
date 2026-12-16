@@ -74,13 +74,13 @@ class InvitationEmailTest {
 
 	@Test
 	void anInvitationIsEmailedInItalianWithItsLink() throws Exception {
-		long garden = spaceOf("ada");
-		String token = invitations.create(garden, "ada", Role.MEMBER, null, " Bruno@Example.org ");
+		long garden = spaceOf("invmail-ada");
+		String token = invitations.create(garden, "invmail-ada", Role.MEMBER, null, " invmail-Bruno@Example.org ");
 
-		JsonNode message = messageTo("bruno@example.org");
+		JsonNode message = messageTo("invmail-bruno@example.org");
 
-		assertThat(message.path("Subject").asString()).isEqualTo("Invito a \"ada\" su Rootology");
-		assertThat(message.path("Text").asString()).contains("ada ti invita a unirti")
+		assertThat(message.path("Subject").asString()).isEqualTo("Invito a \"invmail-ada\" su Rootology");
+		assertThat(message.path("Text").asString()).contains("invmail-ada ti invita a unirti")
 			.contains(baseUrl + "/invite/" + token)
 			.contains("come membro");
 		assertThat(message.path("HTML").asString()).contains("href=\"" + baseUrl + "/invite/" + token + "\"");
@@ -88,43 +88,46 @@ class InvitationEmailTest {
 
 	@Test
 	void onlySomeoneWithTheAddressVerifiedJoinsAndTheAddressIsThenForgotten() {
-		long garden = spaceOf("carla");
-		String token = invitations.create(garden, "carla", Role.GUEST, null, "dario@example.org");
+		long garden = spaceOf("invmail-carla");
+		String token = invitations.create(garden, "invmail-carla", Role.GUEST, null, "invmail-dario@example.org");
 
-		assertThat(invitations.preview(token, null).forEmail()).isEqualTo("d***@example.org");
-		assertThat(invitations.admits(token, "dario", Set.of("other@example.org"))).isFalse();
-		assertThat(invitations.preview(token, "dario", Set.of()).refusal()).contains("d***@example.org");
-		assertThatThrownBy(() -> invitations.accept(token, "dario", Set.of())).isInstanceOf(SpaceAccessException.class);
+		assertThat(invitations.preview(token, null).forEmail()).isEqualTo("i***@example.org");
+		assertThat(invitations.admits(token, "invmail-dario", Set.of("other@example.org"))).isFalse();
+		assertThat(invitations.preview(token, "invmail-dario", Set.of()).refusal()).contains("i***@example.org");
+		assertThatThrownBy(() -> invitations.accept(token, "invmail-dario", Set.of()))
+			.isInstanceOf(SpaceAccessException.class);
 
-		invitations.accept(token, "dario", Set.of("dario@example.org", "d@work.example"));
+		invitations.accept(token, "invmail-dario", Set.of("invmail-dario@example.org", "d@work.example"));
 
-		assertThat(spaces.canContribute(garden, "dario")).isFalse(); // joined as a guest
-		assertThat(spaces.isMember(garden, "dario")).isTrue();
+		// joined as a guest
+		assertThat(spaces.canContribute(garden, "invmail-dario")).isFalse();
+		assertThat(spaces.isMember(garden, "invmail-dario")).isTrue();
 		assertThat(repository.findBySpaceIdOrderByCreatedAtDesc(garden)).allMatch(i -> i.getInvitedEmail() == null);
 	}
 
 	@Test
 	void anOwnerCreatesAtMostTheDailyLimitOfInvitations() {
-		long garden = spaceOf("elio");
+		long garden = spaceOf("invmail-elio");
 		for (int i = 0; i < dailyLimit; i++) {
-			invitations.create(garden, "elio", Role.MEMBER, null);
+			invitations.create(garden, "invmail-elio", Role.MEMBER, null);
 		}
 
-		assertThatThrownBy(() -> invitations.create(garden, "elio", Role.MEMBER, null, "f@example.org"))
+		assertThatThrownBy(() -> invitations.create(garden, "invmail-elio", Role.MEMBER, null, "invmail-f@example.org"))
 			.isInstanceOf(SpaceAccessException.class)
 			.hasMessageContaining(dailyLimit + " invitations");
-		assertThatThrownBy(() -> invitations.create(spaceOf("gino"), "gino", Role.MEMBER, null, "not-an-address"))
+		assertThatThrownBy(
+				() -> invitations.create(spaceOf("invmail-gino"), "invmail-gino", Role.MEMBER, null, "not-an-address"))
 			.isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test
 	void theAddressOfAnExpiredInvitationIsForgotten() {
-		long garden = spaceOf("ines");
+		long garden = spaceOf("invmail-ines");
 		repository.save(new Invitation(spaceRepository.getReferenceById(garden), InvitationService.hash("old"),
-				Role.MEMBER, null, "old@example.org", "ines", Instant.now().minusSeconds(8 * 86400),
+				Role.MEMBER, null, "old@example.org", "invmail-ines", Instant.now().minusSeconds(8 * 86400),
 				Instant.now().minusSeconds(86400)));
 
-		invitations.create(garden, "ines", Role.MEMBER, null);
+		invitations.create(garden, "invmail-ines", Role.MEMBER, null);
 
 		assertThat(repository.findByTokenHash(InvitationService.hash("old")).orElseThrow().getInvitedEmail()).isNull();
 	}

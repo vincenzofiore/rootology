@@ -151,48 +151,48 @@ class WeatherAlertsTest {
 	@Test
 	void frostWarnsEveryMemberOnceNamingCropsAtRiskAndUnknownOnes() {
 		when(weather.around(any(), any(), any())).thenReturn(Optional.empty());
-		garden("fabio", "gaia", "45.46", "9.19", "lettuce", "garlic", "tomato");
+		garden("wa-fabio", "wa-gaia", "45.46", "9.19", "lettuce", "garlic", "tomato");
 		when(weather.around(eq(new BigDecimal("45.46")), eq(new BigDecimal("9.19")), any()))
 			.thenReturn(steady(-2.0, 80.0));
 
 		alerts.check();
 
-		assertThat(weatherOf("fabio")).singleElement().satisfies(n -> {
+		assertThat(weatherOf("wa-fabio")).singleElement().satisfies(n -> {
 			assertThat(n.title()).startsWith("Rischio gelo");
 			assertThat(n.body()).contains("-2,0 °C")
 				.contains("A rischio: Lattuga (Aiuola A)")
 				.contains("Tolleranza al gelo non nota: Pomodoro (Aiuola A)")
 				.doesNotContain("Aglio", "serra");
 		});
-		assertThat(weatherOf("gaia")).as("a guest is told too").hasSize(1);
+		assertThat(weatherOf("wa-gaia")).as("a guest is told too").hasSize(1);
 
 		alerts.check();
-		assertThat(weatherOf("fabio")).as("the same frost, never twice").hasSize(1);
+		assertThat(weatherOf("wa-fabio")).as("the same frost, never twice").hasSize(1);
 	}
 
 	@Test
 	void anEstablishedPerennialIsJudgedOnItsOwnHardinessAYoungOneOnItsYoungPlants() {
 		when(weather.around(any(), any(), any())).thenReturn(Optional.empty());
-		spaces.signedIn("ottavio");
-		long space = app.rootology.TestSpaces.personal(spaces, "ottavio");
-		var garden = gardens.saveGarden(space, "ottavio", null, "Orto di ottavio", null, new BigDecimal("44.49"),
+		spaces.signedIn("wa-ottavio");
+		long space = app.rootology.TestSpaces.personal(spaces, "wa-ottavio");
+		var garden = gardens.saveGarden(space, "wa-ottavio", null, "Orto di ottavio", null, new BigDecimal("44.49"),
 				new BigDecimal("11.34"), "IT");
-		var old = gardens.savePlot(space, "ottavio", garden.id(), null, "Aiuola vecchia", PlotKind.GROUND, Soil.LOAMY,
-				null);
-		var young = gardens.savePlot(space, "ottavio", garden.id(), null, "Aiuola nuova", PlotKind.GROUND, Soil.LOAMY,
-				null);
+		var old = gardens.savePlot(space, "wa-ottavio", garden.id(), null, "Aiuola vecchia", PlotKind.GROUND,
+				Soil.LOAMY, null);
+		var young = gardens.savePlot(space, "wa-ottavio", garden.id(), null, "Aiuola nuova", PlotKind.GROUND,
+				Soil.LOAMY, null);
 		// Artichoke: young plants die at 0 °C (ECOCROP), an established plant stands -5
 		// °C (crops-v1.csv).
-		gardens.plant(space, "ottavio", old.id(), "artichoke", PlantingMethod.TRANSPLANTED, LocalDate.of(2025, 4, 1),
+		gardens.plant(space, "wa-ottavio", old.id(), "artichoke", PlantingMethod.TRANSPLANTED, LocalDate.of(2025, 4, 1),
 				null);
-		gardens.plant(space, "ottavio", young.id(), "artichoke", PlantingMethod.TRANSPLANTED, LocalDate.of(2026, 9, 1),
-				null);
+		gardens.plant(space, "wa-ottavio", young.id(), "artichoke", PlantingMethod.TRANSPLANTED,
+				LocalDate.of(2026, 9, 1), null);
 		when(weather.around(eq(new BigDecimal("44.49")), eq(new BigDecimal("11.34")), any()))
 			.thenReturn(steady(-2.0, 80.0));
 
 		alerts.check();
 
-		assertThat(weatherOf("ottavio")).singleElement()
+		assertThat(weatherOf("wa-ottavio")).singleElement()
 			.satisfies(n -> assertThat(n.body()).contains("A rischio: Carciofo (Aiuola nuova)")
 				.doesNotContain("Aiuola vecchia"));
 	}
@@ -200,13 +200,13 @@ class WeatherAlertsTest {
 	@Test
 	void frostInAGreenhouseSaysTheOutdoorMinimumWasUsed() {
 		when(weather.around(any(), any(), any())).thenReturn(Optional.empty());
-		garden(PlotKind.GREENHOUSE, "rita", "sara", "45.07", "7.69", "lettuce");
+		garden(PlotKind.GREENHOUSE, "wa-rita", "wa-sara", "45.07", "7.69", "lettuce");
 		when(weather.around(eq(new BigDecimal("45.07")), eq(new BigDecimal("7.69")), any()))
 			.thenReturn(steady(-2.0, 80.0));
 
 		alerts.check();
 
-		assertThat(weatherOf("rita")).singleElement()
+		assertThat(weatherOf("wa-rita")).singleElement()
 			.satisfies(n -> assertThat(n.body()).contains("A rischio: Lattuga (Aiuola A)")
 				.contains("In serra o tunnel il rischio è minore: la minima è quella all’aperto."));
 	}
@@ -214,13 +214,13 @@ class WeatherAlertsTest {
 	@Test
 	void warmHumidDaysWarnOfLateBlightOnTomatoAndPotato() {
 		when(weather.around(any(), any(), any())).thenReturn(Optional.empty());
-		garden("ilaria", "luca", "41.90", "12.50", "tomato", "lettuce");
+		garden("wa-ilaria", "wa-luca", "41.90", "12.50", "tomato", "lettuce");
 		when(weather.around(eq(new BigDecimal("41.90")), eq(new BigDecimal("12.50")), any()))
 			.thenReturn(steady(14.0, 95.0));
 
 		alerts.check();
 
-		assertThat(weatherOf("ilaria")).singleElement().satisfies(n -> {
+		assertThat(weatherOf("wa-ilaria")).singleElement().satisfies(n -> {
 			assertThat(n.title()).startsWith("Rischio peronospora");
 			assertThat(n.body()).contains("Pomodoro (Aiuola A)").contains("smith-period-v1").doesNotContain("Lattuga");
 		});
@@ -229,14 +229,14 @@ class WeatherAlertsTest {
 	@Test
 	void noForecastOrMildWeatherMeansNoAlert() {
 		when(weather.around(any(), any(), any())).thenReturn(Optional.empty());
-		garden("marco", "nadia", "40.85", "14.27", "tomato");
+		garden("wa-marco", "wa-nadia", "40.85", "14.27", "tomato");
 		alerts.check();
-		assertThat(weatherOf("marco")).isEmpty();
+		assertThat(weatherOf("wa-marco")).isEmpty();
 
 		when(weather.around(eq(new BigDecimal("40.85")), eq(new BigDecimal("14.27")), any()))
 			.thenReturn(steady(15.0, 60.0));
 		alerts.check();
-		assertThat(weatherOf("marco")).isEmpty();
+		assertThat(weatherOf("wa-marco")).isEmpty();
 	}
 
 	@Test
@@ -244,13 +244,13 @@ class WeatherAlertsTest {
 		when(weather.around(any(), any(), any())).thenReturn(Optional.empty());
 		// Lattuga stands 30 degrees C (ECOCROP); the songino has no record, so it is
 		// named, never guessed.
-		garden("paola", "quinto", "38.11", "13.35", "lettuce", "lambs-lettuce");
+		garden("wa-paola", "wa-quinto", "38.11", "13.35", "lettuce", "lambs-lettuce");
 		when(weather.around(eq(new BigDecimal("38.11")), eq(new BigDecimal("13.35")), any()))
 			.thenReturn(steady(31.0, 60.0));
 
 		alerts.check();
 
-		assertThat(weatherOf("paola")).singleElement().satisfies(n -> {
+		assertThat(weatherOf("wa-paola")).singleElement().satisfies(n -> {
 			assertThat(n.title()).startsWith("Rischio caldo estremo");
 			assertThat(n.body()).contains("31,0 °C")
 				.contains("A rischio: Lattuga (Aiuola A)")
@@ -263,7 +263,7 @@ class WeatherAlertsTest {
 	@Test
 	void thirtyMillimetresInADayWarnOfHeavyRain() {
 		when(weather.around(any(), any(), any())).thenReturn(Optional.empty());
-		garden("rosa", "tino", "37.51", "15.08", "lettuce");
+		garden("wa-rosa", "wa-tino", "37.51", "15.08", "lettuce");
 		// 1.5 mm an hour through the whole of 5 November: 36 mm that day, well over the
 		// 30 of the rule.
 		LocalDate wetDay = LocalDate.of(2026, 11, 5);
@@ -275,7 +275,7 @@ class WeatherAlertsTest {
 
 		alerts.check();
 
-		assertThat(weatherOf("rosa")).singleElement().satisfies(n -> {
+		assertThat(weatherOf("wa-rosa")).singleElement().satisfies(n -> {
 			assertThat(n.title()).startsWith("Pioggia intensa");
 			assertThat(n.body()).contains("in un giorno").contains("heavy-rain-v1");
 		});
@@ -284,14 +284,14 @@ class WeatherAlertsTest {
 	@Test
 	void strongWindIsWordedAsAPossibilityNeverACertainty() {
 		when(weather.around(any(), any(), any())).thenReturn(Optional.empty());
-		garden("sonia", "ugo", "44.06", "9.66", "lettuce");
+		garden("wa-sonia", "wa-ugo", "44.06", "9.66", "lettuce");
 		when(weather.around(eq(new BigDecimal("44.06")), eq(new BigDecimal("9.66")), any()))
 			.thenReturn(series(i -> new ForecastHour(START.plus(i, ChronoUnit.HOURS), 15.0, 70.0, 0.0, 1, null,
 					i == 30 ? 12.0 : 5.0)));
 
 		alerts.check();
 
-		assertThat(weatherOf("sonia")).singleElement().satisfies(n -> {
+		assertThat(weatherOf("wa-sonia")).singleElement().satisfies(n -> {
 			assertThat(n.title()).startsWith("Possibile vento forte");
 			assertThat(n.body()).contains("12,0 m/s")
 				.contains("circa 43 km/h")
@@ -303,26 +303,26 @@ class WeatherAlertsTest {
 	@Test
 	void dryWarmDaysAskForWaterOnlyInPotsPlantersAndRaisedBeds() {
 		when(weather.around(any(), any(), any())).thenReturn(Optional.empty());
-		garden(PlotKind.POT, "teresa", "vera", "41.56", "14.66", "lettuce");
-		garden(PlotKind.GROUND, "walter", "xenia", "41.57", "14.67", "lettuce");
+		garden(PlotKind.POT, "wa-teresa", "wa-vera", "41.56", "14.66", "lettuce");
+		garden(PlotKind.GROUND, "wa-walter", "wa-xenia", "41.57", "14.67", "lettuce");
 		Optional<Forecast> dry = steady(26.0, 60.0);
 		when(weather.around(eq(new BigDecimal("41.56")), eq(new BigDecimal("14.66")), any())).thenReturn(dry);
 		when(weather.around(eq(new BigDecimal("41.57")), eq(new BigDecimal("14.67")), any())).thenReturn(dry);
 
 		alerts.check();
 
-		assertThat(weatherOf("teresa")).singleElement().satisfies(n -> {
+		assertThat(weatherOf("wa-teresa")).singleElement().satisfies(n -> {
 			assertThat(n.title()).startsWith("Promemoria: annaffiare");
 			assertThat(n.body()).contains("Lattuga (Aiuola A)").contains("dry-days-v1");
 		});
-		assertThat(weatherOf("walter")).as("open ground is not the reminder's business").isEmpty();
+		assertThat(weatherOf("wa-walter")).as("open ground is not the reminder's business").isEmpty();
 	}
 
 	@Test
 	void aFailingGardenDoesNotStopTheAlertsOfTheOthers() {
 		when(weather.around(any(), any(), any())).thenReturn(Optional.empty());
-		garden("bianca", "carlo", "45.00", "9.00", "lettuce");
-		garden("dario", "elena", "46.00", "10.00", "lettuce");
+		garden("wa-bianca", "wa-carlo", "45.00", "9.00", "lettuce");
+		garden("wa-dario", "wa-elena", "46.00", "10.00", "lettuce");
 		when(weather.around(eq(new BigDecimal("45.00")), eq(new BigDecimal("9.00")), any()))
 			.thenThrow(new IllegalStateException("forecast unavailable"));
 		when(weather.around(eq(new BigDecimal("46.00")), eq(new BigDecimal("10.00")), any()))
@@ -330,17 +330,19 @@ class WeatherAlertsTest {
 
 		assertThat(alerts.check()).as("the garden that did not fail still gets its alert").isEqualTo(1);
 
-		assertThat(weatherOf("dario")).singleElement().satisfies(n -> assertThat(n.title()).startsWith("Rischio gelo"));
-		assertThat(weatherOf("bianca")).as("the failing garden writes nothing").isEmpty();
+		assertThat(weatherOf("wa-dario")).singleElement()
+			.satisfies(n -> assertThat(n.title()).startsWith("Rischio gelo"));
+		assertThat(weatherOf("wa-bianca")).as("the failing garden writes nothing").isEmpty();
 	}
 
 	@Test
 	void weatherEmailsFollowTheirOwnPreference() {
 		when(weather.around(any(), any(), any())).thenReturn(Optional.empty());
-		garden("olga", "pino", "43.77", "11.25", "lettuce");
-		notifications.save("olga", new NotificationPreferences("olga@example.org", true, true, true, true, null, null));
-		notifications.save("pino",
-				new NotificationPreferences("pino@example.org", true, false, true, true, null, null));
+		garden("wa-olga", "wa-pino", "43.77", "11.25", "lettuce");
+		notifications.save("wa-olga",
+				new NotificationPreferences("wa-olga@example.org", true, true, true, true, null, null));
+		notifications.save("wa-pino",
+				new NotificationPreferences("wa-pino@example.org", true, false, true, true, null, null));
 		when(weather.around(eq(new BigDecimal("43.77")), eq(new BigDecimal("11.25")), any()))
 			.thenReturn(steady(-3.0, 80.0));
 		notifications.digest(); // the outbox is shared: send what other tests left

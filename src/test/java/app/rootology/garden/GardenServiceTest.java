@@ -48,19 +48,21 @@ class GardenServiceTest {
 
 	@Test
 	void aMemberDescribesAGardenWithPlotsAndCrops() {
-		long space = spaceOf("gina");
-		GardenSummary terrace = gardens.saveGarden(space, "gina", null, "Terrace", "Roma", new BigDecimal("41.902782"),
-				new BigDecimal("12.496366"));
-		PlotSummary pot = gardens.savePlot(space, "gina", terrace.id(), null, "Big pot", PlotKind.POT, Soil.POTTING_MIX,
-				new BigDecimal("0.5"));
-		gardens.plant(space, "gina", pot.id(), "tomato", PlantingMethod.TRANSPLANTED, LocalDate.of(2026, 4, 20), null);
-		gardens.plant(space, "gina", pot.id(), "basil", PlantingMethod.SOWN, LocalDate.of(2026, 4, 25),
+		long space = spaceOf("gs-gina");
+		GardenSummary terrace = gardens.saveGarden(space, "gs-gina", null, "Terrace", "Roma",
+				new BigDecimal("41.902782"), new BigDecimal("12.496366"));
+		PlotSummary pot = gardens.savePlot(space, "gs-gina", terrace.id(), null, "Big pot", PlotKind.POT,
+				Soil.POTTING_MIX, new BigDecimal("0.5"));
+		gardens.plant(space, "gs-gina", pot.id(), "tomato", PlantingMethod.TRANSPLANTED, LocalDate.of(2026, 4, 20),
+				null);
+		gardens.plant(space, "gs-gina", pot.id(), "basil", PlantingMethod.SOWN, LocalDate.of(2026, 4, 25),
 				"next to the tomato");
 
 		assertThat(terrace.latitude()).isEqualByComparingTo("41.90");
 		assertThat(terrace.longitude()).isEqualByComparingTo("12.50");
-		assertThat(gardens.plots(space, "gina", terrace.id())).extracting(PlotSummary::name).containsExactly("Big pot");
-		assertThat(gardens.plantings(space, "gina", pot.id())).extracting(PlantingSummary::cropName)
+		assertThat(gardens.plots(space, "gs-gina", terrace.id())).extracting(PlotSummary::name)
+			.containsExactly("Big pot");
+		assertThat(gardens.plantings(space, "gs-gina", pot.id())).extracting(PlantingSummary::cropName)
 			.containsExactly("Basilico", "Pomodoro");
 	}
 
@@ -161,8 +163,8 @@ class GardenServiceTest {
 	@Test
 	void whoDeclaredTheSunAndWhenFollowTheValueAndNotAMereRename() {
 		long space = spaceOf("olmo");
-		spaces.signedIn("pino");
-		spaces.addMember(space, "olmo", "pino", app.rootology.spaces.Role.MEMBER);
+		spaces.signedIn("gs-pino");
+		spaces.addMember(space, "olmo", "gs-pino", app.rootology.spaces.Role.MEMBER);
 		GardenSummary balcony = gardens.saveGarden(space, "olmo", null, "Balcony", "Torino", null, null);
 		PlotSummary pot = gardens.savePlot(space, "olmo", balcony.id(), null, "Pot", PlotKind.POT, Soil.POTTING_MIX,
 				null, Orientation.S, null, null, null, 7, 2);
@@ -179,10 +181,10 @@ class GardenServiceTest {
 		assertThat(renamed.sunDeclaredBy()).as("a rename declares nothing").isEqualTo("olmo");
 		assertThat(renamed.sunDeclaredAt()).isEqualTo(firstDeclaration);
 
-		PlotSummary hoursChanged = gardens.savePlot(space, "pino", balcony.id(), pot.id(), "Vaso grande", PlotKind.POT,
-				Soil.POTTING_MIX, null, Orientation.S, null, null, null, 5, 2);
+		PlotSummary hoursChanged = gardens.savePlot(space, "gs-pino", balcony.id(), pot.id(), "Vaso grande",
+				PlotKind.POT, Soil.POTTING_MIX, null, Orientation.S, null, null, null, 5, 2);
 		assertThat(hoursChanged.sunDeclaredBy()).as("the hours changed: the new declarer is recorded")
-			.isEqualTo("pino");
+			.isEqualTo("gs-pino");
 		assertThat(hoursChanged.sunDeclaredAt()).isAfterOrEqualTo(firstDeclaration);
 
 		PlotSummary levelChanged = gardens.savePlot(space, "olmo", balcony.id(), pot.id(), "Vaso grande", PlotKind.POT,
@@ -212,70 +214,73 @@ class GardenServiceTest {
 
 	@Test
 	void aHarvestCanBeUndoneAndOnlyByAContributor() {
-		long space = spaceOf("nora");
+		long space = spaceOf("gs-nora");
 		spaces.signedIn("gisella");
-		spaces.addMember(space, "nora", "gisella", app.rootology.spaces.Role.GUEST);
-		GardenSummary garden = gardens.saveGarden(space, "nora", null, "Orto", null, null, null);
-		PlotSummary bed = gardens.savePlot(space, "nora", garden.id(), null, "Area", PlotKind.GROUND, Soil.LOAMY, null);
-		PlantingSummary beans = gardens.plant(space, "nora", bed.id(), "bean", PlantingMethod.SOWN,
+		spaces.addMember(space, "gs-nora", "gisella", app.rootology.spaces.Role.GUEST);
+		GardenSummary garden = gardens.saveGarden(space, "gs-nora", null, "Orto", null, null, null);
+		PlotSummary bed = gardens.savePlot(space, "gs-nora", garden.id(), null, "Area", PlotKind.GROUND, Soil.LOAMY,
+				null);
+		PlantingSummary beans = gardens.plant(space, "gs-nora", bed.id(), "bean", PlantingMethod.SOWN,
 				LocalDate.of(2026, 4, 1), null);
-		gardens.endPlanting(space, "nora", beans.id(), LocalDate.of(2026, 7, 1));
+		gardens.endPlanting(space, "gs-nora", beans.id(), LocalDate.of(2026, 7, 1));
 
 		assertThatThrownBy(() -> gardens.undoEndPlanting(space, "gisella", beans.id()))
 			.isInstanceOf(SpaceAccessException.class);
 
-		gardens.undoEndPlanting(space, "nora", beans.id());
+		gardens.undoEndPlanting(space, "gs-nora", beans.id());
 
-		assertThat(gardens.growingOn(space, "nora", garden.id(), LocalDate.of(2026, 7, 2)))
+		assertThat(gardens.growingOn(space, "gs-nora", garden.id(), LocalDate.of(2026, 7, 2)))
 			.extracting(PlantingSummary::cropId)
 			.containsExactly("bean");
-		assertThat(gardens.plantings(space, "nora", bed.id())).extracting(PlantingSummary::endedOn)
+		assertThat(gardens.plantings(space, "gs-nora", bed.id())).extracting(PlantingSummary::endedOn)
 			.containsExactly((LocalDate) null);
 	}
 
 	@Test
 	void aPlantingEnteredByMistakeIsDeletedAndOnlyByAContributor() {
-		long space = spaceOf("rosa");
+		long space = spaceOf("gs-rosa");
 		spaces.signedIn("sergio");
-		spaces.addMember(space, "rosa", "sergio", app.rootology.spaces.Role.GUEST);
-		GardenSummary garden = gardens.saveGarden(space, "rosa", null, "Orto", null, null, null);
-		PlotSummary bed = gardens.savePlot(space, "rosa", garden.id(), null, "Area", PlotKind.GROUND, Soil.LOAMY, null);
-		PlantingSummary mistake = gardens.plant(space, "rosa", bed.id(), "bean", PlantingMethod.SOWN,
+		spaces.addMember(space, "gs-rosa", "sergio", app.rootology.spaces.Role.GUEST);
+		GardenSummary garden = gardens.saveGarden(space, "gs-rosa", null, "Orto", null, null, null);
+		PlotSummary bed = gardens.savePlot(space, "gs-rosa", garden.id(), null, "Area", PlotKind.GROUND, Soil.LOAMY,
+				null);
+		PlantingSummary mistake = gardens.plant(space, "gs-rosa", bed.id(), "bean", PlantingMethod.SOWN,
 				LocalDate.of(2026, 4, 1), null);
 
 		assertThatThrownBy(() -> gardens.deletePlanting(space, "sergio", mistake.id()))
 			.isInstanceOf(SpaceAccessException.class);
 
-		gardens.deletePlanting(space, "rosa", mistake.id());
+		gardens.deletePlanting(space, "gs-rosa", mistake.id());
 
-		assertThat(gardens.plantings(space, "rosa", bed.id())).isEmpty();
+		assertThat(gardens.plantings(space, "gs-rosa", bed.id())).isEmpty();
 	}
 
 	@Test
 	void aGuestSeesTheGardenButChangesNothing() {
-		long space = spaceOf("pia");
-		spaces.signedIn("quentin");
-		spaces.addMember(space, "pia", "quentin", app.rootology.spaces.Role.GUEST);
-		GardenSummary garden = gardens.saveGarden(space, "pia", null, "Orto", null, null, null);
-		PlotSummary bed = gardens.savePlot(space, "pia", garden.id(), null, "Bed", PlotKind.GROUND, Soil.LOAMY, null);
+		long space = spaceOf("gs-pia");
+		spaces.signedIn("gs-quentin");
+		spaces.addMember(space, "gs-pia", "gs-quentin", app.rootology.spaces.Role.GUEST);
+		GardenSummary garden = gardens.saveGarden(space, "gs-pia", null, "Orto", null, null, null);
+		PlotSummary bed = gardens.savePlot(space, "gs-pia", garden.id(), null, "Bed", PlotKind.GROUND, Soil.LOAMY,
+				null);
 
-		assertThat(gardens.gardens(space, "quentin")).extracting(GardenSummary::name).containsExactly("Orto");
-		assertThat(gardens.plots(space, "quentin", garden.id())).hasSize(1);
-		assertThatThrownBy(() -> gardens.saveGarden(space, "quentin", null, "Mine", null, null, null))
+		assertThat(gardens.gardens(space, "gs-quentin")).extracting(GardenSummary::name).containsExactly("Orto");
+		assertThat(gardens.plots(space, "gs-quentin", garden.id())).hasSize(1);
+		assertThatThrownBy(() -> gardens.saveGarden(space, "gs-quentin", null, "Mine", null, null, null))
 			.isInstanceOf(SpaceAccessException.class);
-		assertThatThrownBy(() -> gardens.deletePlot(space, "quentin", bed.id()))
+		assertThatThrownBy(() -> gardens.deletePlot(space, "gs-quentin", bed.id()))
 			.isInstanceOf(SpaceAccessException.class);
-		assertThatThrownBy(() -> gardens.plant(space, "quentin", bed.id(), "tomato", PlantingMethod.SOWN,
+		assertThatThrownBy(() -> gardens.plant(space, "gs-quentin", bed.id(), "tomato", PlantingMethod.SOWN,
 				LocalDate.of(2026, 4, 1), null))
 			.isInstanceOf(SpaceAccessException.class);
 	}
 
 	@Test
 	void anotherSpaceNeitherSeesNorChangesTheGarden() {
-		long mine = spaceOf("ines");
+		long mine = spaceOf("gs-ines");
 		long theirs = spaceOf("jack");
-		GardenSummary garden = gardens.saveGarden(mine, "ines", null, "Mine", null, null, null);
-		PlotSummary bed = gardens.savePlot(mine, "ines", garden.id(), null, "Bed", PlotKind.GROUND, Soil.CLAY, null);
+		GardenSummary garden = gardens.saveGarden(mine, "gs-ines", null, "Mine", null, null, null);
+		PlotSummary bed = gardens.savePlot(mine, "gs-ines", garden.id(), null, "Bed", PlotKind.GROUND, Soil.CLAY, null);
 
 		assertThat(gardens.gardens(theirs, "jack")).isEmpty();
 		assertThatThrownBy(() -> gardens.gardens(mine, "jack")).isInstanceOf(SpaceAccessException.class);
@@ -286,7 +291,7 @@ class GardenServiceTest {
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> gardens.deletePlot(theirs, "jack", bed.id()))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThat(gardens.plots(mine, "ines", garden.id())).hasSize(1);
+		assertThat(gardens.plots(mine, "gs-ines", garden.id())).hasSize(1);
 	}
 
 	@Test
@@ -311,26 +316,28 @@ class GardenServiceTest {
 
 	@Test
 	void perennialsAreLeftOutOfTheRotation() {
-		long space = spaceOf("mara");
-		GardenSummary garden = gardens.saveGarden(space, "mara", null, "Garden", null, null, null);
-		PlotSummary lettuceBed = gardens.savePlot(space, "mara", garden.id(), null, "Bed D", PlotKind.GROUND,
+		long space = spaceOf("gs-mara");
+		GardenSummary garden = gardens.saveGarden(space, "gs-mara", null, "Garden", null, null, null);
+		PlotSummary lettuceBed = gardens.savePlot(space, "gs-mara", garden.id(), null, "Bed D", PlotKind.GROUND,
 				Soil.LOAMY, null);
-		PlotSummary artichokeBed = gardens.savePlot(space, "mara", garden.id(), null, "Bed E", PlotKind.GROUND,
+		PlotSummary artichokeBed = gardens.savePlot(space, "gs-mara", garden.id(), null, "Bed E", PlotKind.GROUND,
 				Soil.LOAMY, null);
 		LocalDate june = LocalDate.of(2026, 6, 1);
 		// Lettuce and artichoke are both Asteraceae; the artichoke stays in place for
 		// years.
-		gardens.plant(space, "mara", lettuceBed.id(), "lettuce", PlantingMethod.SOWN, LocalDate.of(2026, 3, 1), null);
-		gardens.plant(space, "mara", artichokeBed.id(), "artichoke", PlantingMethod.TRANSPLANTED,
+		gardens.plant(space, "gs-mara", lettuceBed.id(), "lettuce", PlantingMethod.SOWN, LocalDate.of(2026, 3, 1),
+				null);
+		gardens.plant(space, "gs-mara", artichokeBed.id(), "artichoke", PlantingMethod.TRANSPLANTED,
 				LocalDate.of(2025, 9, 1), null);
 
-		assertThat(gardens.rotationWarning(space, "mara", lettuceBed.id(), "artichoke", june))
+		assertThat(gardens.rotationWarning(space, "gs-mara", lettuceBed.id(), "artichoke", june))
 			.as("a perennial candidate")
 			.isEmpty();
-		assertThat(gardens.rotationWarning(space, "mara", artichokeBed.id(), "lettuce", june))
+		assertThat(gardens.rotationWarning(space, "gs-mara", artichokeBed.id(), "lettuce", june))
 			.as("beside a perennial still growing, not after it")
 			.isEmpty();
-		assertThat(gardens.rotationWarning(space, "mara", lettuceBed.id(), "lettuce", june)).as("annuals keep the rule")
+		assertThat(gardens.rotationWarning(space, "gs-mara", lettuceBed.id(), "lettuce", june))
+			.as("annuals keep the rule")
 			.isPresent();
 	}
 
@@ -339,57 +346,58 @@ class GardenServiceTest {
 		assertThat(GardenService.zoneOf(45.46)).isEqualTo("NORD");
 		assertThat(GardenService.zoneOf(41.90)).isEqualTo("CENTRO");
 		assertThat(GardenService.zoneOf(38.12)).isEqualTo("SUD");
-		long space = spaceOf("mia");
-		GardenSummary noCoordinates = gardens.saveGarden(space, "mia", null, "Garden", "Somewhere", null, null);
+		long space = spaceOf("gs-mia");
+		GardenSummary noCoordinates = gardens.saveGarden(space, "gs-mia", null, "Garden", "Somewhere", null, null);
 		assertThat(GardenService.zone(noCoordinates)).as("without a latitude there is no zone").isEmpty();
-		GardenSummary palermo = gardens.saveGarden(space, "mia", null, "Garden", "Palermo", new BigDecimal("38.12"),
+		GardenSummary palermo = gardens.saveGarden(space, "gs-mia", null, "Garden", "Palermo", new BigDecimal("38.12"),
 				new BigDecimal("13.36"));
 		assertThat(GardenService.zone(palermo)).contains("SUD");
 	}
 
 	@Test
 	void theElevationFollowsThePlaceAndIsKeptWhenThePlaceDoesNotChange() {
-		long space = spaceOf("otto");
-		GardenSummary garden = gardens.saveGarden(space, "otto", null, "Orto", "Torino", new BigDecimal("45.07"),
+		long space = spaceOf("gs-otto");
+		GardenSummary garden = gardens.saveGarden(space, "gs-otto", null, "Orto", "Torino", new BigDecimal("45.07"),
 				new BigDecimal("7.69"), "IT", 205);
 		assertThat(garden.elevationM()).isEqualTo(205);
 
-		GardenSummary renamed = gardens.saveGarden(space, "otto", garden.id(), "Orto rinomato", "Torino",
+		GardenSummary renamed = gardens.saveGarden(space, "gs-otto", garden.id(), "Orto rinomato", "Torino",
 				new BigDecimal("45.07"), new BigDecimal("7.69"), "IT");
 		assertThat(renamed.elevationM()).as("the place did not change").isEqualTo(205);
 
-		GardenSummary moved = gardens.saveGarden(space, "otto", garden.id(), "Orto", "Milano", new BigDecimal("45.46"),
-				new BigDecimal("9.19"), "IT");
+		GardenSummary moved = gardens.saveGarden(space, "gs-otto", garden.id(), "Orto", "Milano",
+				new BigDecimal("45.46"), new BigDecimal("9.19"), "IT");
 		assertThat(moved.elevationM()).as("a new place has no elevation until it is looked up again").isNull();
 
-		GardenSummary cleared = gardens.saveGarden(space, "otto", garden.id(), "Orto", "Milano", null, null, "IT", 108);
+		GardenSummary cleared = gardens.saveGarden(space, "gs-otto", garden.id(), "Orto", "Milano", null, null, "IT",
+				108);
 		assertThat(cleared.elevationM()).as("no coordinates, no elevation").isNull();
 	}
 
 	@Test
 	void theTimeZoneFollowsThePlaceAndIsKeptWhenThePlaceDoesNotChange() {
-		long space = spaceOf("pia");
-		GardenSummary garden = gardens.saveGarden(space, "pia", null, "Orto", "Torino", new BigDecimal("45.07"),
+		long space = spaceOf("gs-zone-pia");
+		GardenSummary garden = gardens.saveGarden(space, "gs-zone-pia", null, "Orto", "Torino", new BigDecimal("45.07"),
 				new BigDecimal("7.69"), "IT", 205, "Europe/Rome");
 		assertThat(garden.timeZone()).isEqualTo("Europe/Rome");
 
-		GardenSummary renamed = gardens.saveGarden(space, "pia", garden.id(), "Orto rinomato", "Torino",
+		GardenSummary renamed = gardens.saveGarden(space, "gs-zone-pia", garden.id(), "Orto rinomato", "Torino",
 				new BigDecimal("45.07"), new BigDecimal("7.69"), "IT");
 		assertThat(renamed.timeZone()).as("the place did not change").isEqualTo("Europe/Rome");
 
-		GardenSummary moved = gardens.saveGarden(space, "pia", garden.id(), "Orto", "New York", new BigDecimal("40.71"),
-				new BigDecimal("-74.01"), "US");
+		GardenSummary moved = gardens.saveGarden(space, "gs-zone-pia", garden.id(), "Orto", "New York",
+				new BigDecimal("40.71"), new BigDecimal("-74.01"), "US");
 		assertThat(moved.timeZone()).as("a new place has no zone until it is looked up again").isNull();
 
-		GardenSummary looked = gardens.saveGarden(space, "pia", moved.id(), "Orto", "New York", new BigDecimal("40.71"),
-				new BigDecimal("-74.01"), "US", null, "America/New_York");
+		GardenSummary looked = gardens.saveGarden(space, "gs-zone-pia", moved.id(), "Orto", "New York",
+				new BigDecimal("40.71"), new BigDecimal("-74.01"), "US", null, "America/New_York");
 		assertThat(looked.timeZone()).isEqualTo("America/New_York");
 
-		GardenSummary cleared = gardens.saveGarden(space, "pia", garden.id(), "Orto", "New York", null, null, "US",
-				null, "America/New_York");
+		GardenSummary cleared = gardens.saveGarden(space, "gs-zone-pia", garden.id(), "Orto", "New York", null, null,
+				"US", null, "America/New_York");
 		assertThat(cleared.timeZone()).as("no coordinates, no zone").isNull();
 
-		assertThatThrownBy(() -> gardens.saveGarden(space, "pia", null, "Orto", "Roma", new BigDecimal("41.90"),
+		assertThatThrownBy(() -> gardens.saveGarden(space, "gs-zone-pia", null, "Orto", "Roma", new BigDecimal("41.90"),
 				new BigDecimal("12.50"), "IT", null, "Italy"))
 			.as("an id this JVM does not know is refused")
 			.isInstanceOf(IllegalArgumentException.class);
@@ -397,25 +405,25 @@ class GardenServiceTest {
 
 	@Test
 	void aPlotIsLookedUpInOneGardenOnlyAndAmbiguityIsReported() {
-		long space = spaceOf("olga");
-		GardenSummary first = gardens.saveGarden(space, "olga", null, "Balcony", null, null, null);
-		GardenSummary second = gardens.saveGarden(space, "olga", null, "Allotment", null, null, null);
-		PlotSummary bedA = gardens.savePlot(space, "olga", first.id(), null, "Aiuola A", PlotKind.GROUND, Soil.LOAMY,
+		long space = spaceOf("gs-olga");
+		GardenSummary first = gardens.saveGarden(space, "gs-olga", null, "Balcony", null, null, null);
+		GardenSummary second = gardens.saveGarden(space, "gs-olga", null, "Allotment", null, null, null);
+		PlotSummary bedA = gardens.savePlot(space, "gs-olga", first.id(), null, "Aiuola A", PlotKind.GROUND, Soil.LOAMY,
 				null);
-		gardens.savePlot(space, "olga", first.id(), null, "Aiuola B", PlotKind.GROUND, Soil.LOAMY, null);
+		gardens.savePlot(space, "gs-olga", first.id(), null, "Aiuola B", PlotKind.GROUND, Soil.LOAMY, null);
 
-		assertThat(gardens.plotNamed(space, "olga", first.id(), "aiuola a").plot()).isEqualTo(bedA);
-		assertThat(gardens.plotNamed(space, "olga", first.id(), "A").plot()).as("a unique partial match still works")
+		assertThat(gardens.plotNamed(space, "gs-olga", first.id(), "aiuola a").plot()).isEqualTo(bedA);
+		assertThat(gardens.plotNamed(space, "gs-olga", first.id(), "A").plot()).as("a unique partial match still works")
 			.isEqualTo(bedA);
-		assertThat(gardens.plotNamed(space, "olga", first.id(), "Aiuola")).as("two plots match: never the first")
+		assertThat(gardens.plotNamed(space, "gs-olga", first.id(), "Aiuola")).as("two plots match: never the first")
 			.satisfies(lookup -> {
 				assertThat(lookup.found()).isFalse();
 				assertThat(lookup.matches()).containsExactly("Aiuola A", "Aiuola B");
 			});
-		assertThat(gardens.plotNamed(space, "olga", second.id(), "Aiuola A").found())
+		assertThat(gardens.plotNamed(space, "gs-olga", second.id(), "Aiuola A").found())
 			.as("another garden's plot is not a match")
 			.isFalse();
-		assertThat(gardens.plotNamed(space, "olga", first.id(), "Nowhere").found()).isFalse();
+		assertThat(gardens.plotNamed(space, "gs-olga", first.id(), "Nowhere").found()).isFalse();
 	}
 
 	@Test
@@ -487,14 +495,14 @@ class GardenServiceTest {
 	 */
 	@Test
 	void aGardenThatGetsANewPlaceIsAnnounced() {
-		long space = spaceOf("ugo");
-		GardenSummary created = gardens.saveGarden(space, "ugo", null, "Orto", "Vasto", new BigDecimal("42.11"),
+		long space = spaceOf("gs-ugo");
+		GardenSummary created = gardens.saveGarden(space, "gs-ugo", null, "Orto", "Vasto", new BigDecimal("42.11"),
 				new BigDecimal("14.71"));
-		gardens.saveGarden(space, "ugo", created.id(), "Orto grande", "Vasto", new BigDecimal("42.11"),
+		gardens.saveGarden(space, "gs-ugo", created.id(), "Orto grande", "Vasto", new BigDecimal("42.11"),
 				new BigDecimal("14.71"));
-		gardens.saveGarden(space, "ugo", created.id(), "Orto grande", "Trivento", new BigDecimal("41.78"),
+		gardens.saveGarden(space, "gs-ugo", created.id(), "Orto grande", "Trivento", new BigDecimal("41.78"),
 				new BigDecimal("14.55"));
-		gardens.saveGarden(space, "ugo", null, "Senza posto", null, null, null);
+		gardens.saveGarden(space, "gs-ugo", null, "Senza posto", null, null, null);
 
 		assertThat(events.stream(GardenLocated.class)).extracting(GardenLocated::latitude)
 			.containsExactly(new BigDecimal("42.11"), new BigDecimal("41.78"));

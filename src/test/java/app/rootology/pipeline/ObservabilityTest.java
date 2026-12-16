@@ -80,7 +80,7 @@ class ObservabilityTest extends PipelineContext {
 		double before = questions("answered");
 
 		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", text),
-				signedIn("olga", "olga@example.test"));
+				signedIn("obs-olga", "obs-olga@example.test"));
 
 		assertThat(run.answer()).isNotNull();
 		assertThat(questions("answered")).isEqualTo(before + 1);
@@ -100,7 +100,7 @@ class ObservabilityTest extends PipelineContext {
 		double before = questions("choice");
 
 		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", text),
-				signedIn("nina", "nina@example.test"));
+				signedIn("obs-nina", "obs-nina@example.test"));
 
 		assertThat(run.choice()).isNotNull();
 		assertThat(questions("choice")).isEqualTo(before + 1);
@@ -109,12 +109,12 @@ class ObservabilityTest extends PipelineContext {
 	@Test
 	void aQuestionWaitingForAPersonIsCountedAsEscalatedAndLogsNoPersonalData() {
 		String text = "Which plants are companions of zzyzxberry? 9384";
-		String email = "pia.private@example.test";
+		String email = "obs-pia.private@example.test";
 		whenCreateObject(prompt -> prompt.contains(text), Intent.class)
 			.thenReturn(Intent.of(QueryKind.ACTIVE_SEASONS, "tomato"));
 		double before = questions("escalated");
 
-		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", text), signedIn("pia", email));
+		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", text), signedIn("obs-pia", email));
 		notifications.digest();
 
 		assertThat(run.pending()).isNotNull();
@@ -125,18 +125,18 @@ class ObservabilityTest extends PipelineContext {
 	@Test
 	void anAnswerToAWaitingQuestionLogsNoQuestionTextOrAddress() {
 		String text = "Which plants are companions of zzyzxberry? 5521";
-		String email = "ugo.private@example.test";
+		String email = "obs-ugo.private@example.test";
 		whenCreateObject(prompt -> prompt.contains(text), Intent.class)
 			.thenReturn(Intent.of(QueryKind.ACTIVE_SEASONS, "tomato"));
 		double escalated = questions("escalated");
 		double answered = questions("answered");
 
-		RunContext asker = signedIn("ugo", email);
-		spaces.addMember(asker.spaceId(), asker.startedBy(), "vera", app.rootology.spaces.Role.MEMBER);
+		RunContext asker = signedIn("obs-ugo", email);
+		spaces.addMember(asker.spaceId(), asker.startedBy(), "obs-vera", app.rootology.spaces.Role.MEMBER);
 		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", text), asker);
 
 		pipeline.respond(run.pending().processId(), asker.spaceId(), asker.gardenId(),
-				new HumanAnswer(List.of("Rosmarino"), "", "vera"));
+				new HumanAnswer(List.of("Rosmarino"), "", "obs-vera"));
 		notifications.digest();
 
 		assertThat(questions("escalated")).isEqualTo(escalated + 1);

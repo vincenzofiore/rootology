@@ -30,25 +30,27 @@ class SpaceServiceTest {
 
 	@Test
 	void anOwnerRenamesTheSpace() {
-		spaces.signedIn("nora");
-		long space = app.rootology.TestSpaces.personal(spaces, "nora");
+		spaces.signedIn("ss-nora");
+		long space = app.rootology.TestSpaces.personal(spaces, "ss-nora");
 
-		spaces.rename(space, "nora", "  Casa in collina  ");
+		spaces.rename(space, "ss-nora", "  Casa in collina  ");
 
-		assertThat(spaces.spacesOf("nora")).singleElement().extracting(SpaceSummary::name).isEqualTo("Casa in collina");
+		assertThat(spaces.spacesOf("ss-nora")).singleElement()
+			.extracting(SpaceSummary::name)
+			.isEqualTo("Casa in collina");
 	}
 
 	@Test
 	void onlyAnOwnerRenamesAndTheNameMustBeUsable() {
-		spaces.signedIn("otto");
-		long space = app.rootology.TestSpaces.personal(spaces, "otto");
-		spaces.addMember(space, "otto", "pia", Role.MEMBER);
+		spaces.signedIn("ss-otto");
+		long space = app.rootology.TestSpaces.personal(spaces, "ss-otto");
+		spaces.addMember(space, "ss-otto", "ss-pia", Role.MEMBER);
 
-		assertThatThrownBy(() -> spaces.rename(space, "pia", "Altro")).isInstanceOf(SpaceAccessException.class);
-		assertThatThrownBy(() -> spaces.rename(space, "otto", "   ")).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> spaces.rename(space, "otto", "x".repeat(SpaceService.MAX_NAME + 1)))
+		assertThatThrownBy(() -> spaces.rename(space, "ss-pia", "Altro")).isInstanceOf(SpaceAccessException.class);
+		assertThatThrownBy(() -> spaces.rename(space, "ss-otto", "   ")).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> spaces.rename(space, "ss-otto", "x".repeat(SpaceService.MAX_NAME + 1)))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThat(spaces.spacesOf("otto")).singleElement().extracting(SpaceSummary::name).isEqualTo("otto");
+		assertThat(spaces.spacesOf("ss-otto")).singleElement().extracting(SpaceSummary::name).isEqualTo("ss-otto");
 	}
 
 	@Test
@@ -91,32 +93,32 @@ class SpaceServiceTest {
 
 	@Test
 	void ownersBlockMembersAndMembersLeaveButNobodyLeavesTheirPersonalSpace() {
-		spaces.signedIn("ada");
-		long garden = app.rootology.TestSpaces.personal(spaces, "ada");
-		spaces.addMember(garden, "ada", "bea", Role.MEMBER);
-		spaces.addMember(garden, "ada", "cid", Role.MEMBER);
+		spaces.signedIn("ss-ada");
+		long garden = app.rootology.TestSpaces.personal(spaces, "ss-ada");
+		spaces.addMember(garden, "ss-ada", "bea", Role.MEMBER);
+		spaces.addMember(garden, "ss-ada", "cid", Role.MEMBER);
 
 		// #105: a blocked member is listed as blocked and is a member for nothing else.
-		spaces.block(garden, "ada", "bea", "  Ci rivediamo in primavera  ");
+		spaces.block(garden, "ss-ada", "bea", "  Ci rivediamo in primavera  ");
 		assertThat(spaces.isMember(garden, "bea")).isFalse();
 		assertThat(spaces.canContribute(garden, "bea")).isFalse();
 		assertThat(spaces.spacesOf("bea")).extracting(SpaceSummary::id).doesNotContain(garden);
-		assertThat(spaces.membersOf(garden, "ada")).contains(new Member("bea", "bea", Role.MEMBER, true));
+		assertThat(spaces.membersOf(garden, "ss-ada")).contains(new Member("bea", "bea", Role.MEMBER, true));
 		assertThat(spaces.membersForSystem(garden)).extracting(Member::githubLogin).doesNotContain("bea");
 		assertThatThrownBy(() -> spaces.membersOf(garden, "bea")).isInstanceOf(SpaceAccessException.class);
-		assertThatThrownBy(() -> spaces.block(garden, "cid", "ada", "")).isInstanceOf(SpaceAccessException.class);
+		assertThatThrownBy(() -> spaces.block(garden, "cid", "ss-ada", "")).isInstanceOf(SpaceAccessException.class);
 		assertThatThrownBy(() -> spaces.unblock(garden, "cid", "bea")).isInstanceOf(SpaceAccessException.class);
 
-		spaces.unblock(garden, "ada", "bea");
+		spaces.unblock(garden, "ss-ada", "bea");
 		assertThat(spaces.canContribute(garden, "bea")).as("the role they had").isTrue();
 
 		spaces.leave(garden, "cid", "");
 		assertThat(spaces.isMember(garden, "cid")).isFalse();
-		assertThat(spaces.membersOf(garden, "ada")).extracting(Member::githubLogin).doesNotContain("cid");
+		assertThat(spaces.membersOf(garden, "ss-ada")).extracting(Member::githubLogin).doesNotContain("cid");
 
-		assertThatThrownBy(() -> spaces.leave(garden, "ada", "")).isInstanceOf(SpaceAccessException.class);
-		assertThatThrownBy(() -> spaces.block(garden, "ada", "ada", "")).isInstanceOf(SpaceAccessException.class);
-		assertThat(spaces.spacesOf("ada").getFirst().personal()).isTrue();
+		assertThatThrownBy(() -> spaces.leave(garden, "ss-ada", "")).isInstanceOf(SpaceAccessException.class);
+		assertThatThrownBy(() -> spaces.block(garden, "ss-ada", "ss-ada", "")).isInstanceOf(SpaceAccessException.class);
+		assertThat(spaces.spacesOf("ss-ada").getFirst().personal()).isTrue();
 	}
 
 	@Test
@@ -150,20 +152,20 @@ class SpaceServiceTest {
 
 	@Test
 	void aGuestLooksButDoesNotContributeAndTheLastOwnerCannotBecomeOne() {
-		spaces.signedIn("olga");
+		spaces.signedIn("ss-olga");
 		spaces.signedIn("gus");
-		long shared = app.rootology.TestSpaces.personal(spaces, "olga");
-		spaces.addMember(shared, "olga", "gus", Role.GUEST);
+		long shared = app.rootology.TestSpaces.personal(spaces, "ss-olga");
+		spaces.addMember(shared, "ss-olga", "gus", Role.GUEST);
 
 		assertThat(spaces.isMember(shared, "gus")).isTrue();
 		assertThat(spaces.canContribute(shared, "gus")).isFalse();
-		assertThat(spaces.canContribute(shared, "olga")).isTrue();
+		assertThat(spaces.canContribute(shared, "ss-olga")).isTrue();
 		assertThatThrownBy(() -> spaces.requireContributor(shared, "gus")).isInstanceOf(SpaceAccessException.class)
 			.hasMessageContaining("as a guest");
-		assertThatThrownBy(() -> spaces.changeRole(shared, "olga", "olga", Role.GUEST, ""))
+		assertThatThrownBy(() -> spaces.changeRole(shared, "ss-olga", "ss-olga", Role.GUEST, ""))
 			.isInstanceOf(SpaceAccessException.class);
 
-		spaces.changeRole(shared, "olga", "gus", Role.MEMBER, "");
+		spaces.changeRole(shared, "ss-olga", "gus", Role.MEMBER, "");
 		assertThat(spaces.canContribute(shared, "gus")).isTrue();
 	}
 

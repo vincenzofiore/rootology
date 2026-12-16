@@ -61,7 +61,8 @@ class GardenPipelineAgentTest extends PipelineContext {
 		whenCreateObject(prompt -> prompt.contains("Question: Is Claude down?"), Intent.class)
 			.thenThrow(new IllegalStateException("overloaded"));
 
-		assertThatThrownBy(() -> pipeline.askKnowledgeBase(new Question("ask", "Is Claude down?"), signedIn("dora")))
+		assertThatThrownBy(
+				() -> pipeline.askKnowledgeBase(new Question("ask", "Is Claude down?"), signedIn("gpa-dora")))
 			.isInstanceOf(app.rootology.resilience.ServiceUnavailableException.class)
 			.hasMessageContaining("Claude is not available");
 	}
@@ -71,7 +72,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 		// Unbounded consumption (#41): nothing reaches Claude and nothing counts against
 		// the limit.
 		String question = "Which plants are companions of tomato? ".repeat(20);
-		assertThatThrownBy(() -> pipeline.askKnowledgeBase(new Question("ask", question), signedIn("ivo")))
+		assertThatThrownBy(() -> pipeline.askKnowledgeBase(new Question("ask", question), signedIn("gpa-ivo")))
 			.isInstanceOf(IllegalArgumentException.class)
 			.hasMessageContaining(String.valueOf(Question.MAX_LENGTH));
 	}
@@ -82,7 +83,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			claude.breaker.failure();
 		}
 
-		assertThatThrownBy(() -> pipeline.askKnowledgeBase(new Question("ask", "Anything?"), signedIn("ezra")))
+		assertThatThrownBy(() -> pipeline.askKnowledgeBase(new Question("ask", "Anything?"), signedIn("gpa-ezra")))
 			.isInstanceOf(app.rootology.resilience.ServiceUnavailableException.class);
 		verifyNoInteractions();
 	}
@@ -95,7 +96,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.thenThrow(new IllegalStateException("overloaded"));
 
 		GardenPipeline.Run run = pipeline
-			.askKnowledgeBase(new Question("ask", "Which plants are companions of tomato?"), signedIn("fede"));
+			.askKnowledgeBase(new Question("ask", "Which plants are companions of tomato?"), signedIn("gpa-fede"));
 
 		assertThat(run.answer().text()).startsWith("Answer: ").contains("Basil");
 	}
@@ -224,7 +225,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 		whenGenerateText(prompt -> prompt.contains("A person of the space answered this question"))
 			.thenReturn("a human answered");
 		var question = new Question("hard-3", "Which plants are companions of Lavender?");
-		RunContext alice = signedIn("alice");
+		RunContext alice = signedIn("gpa-alice");
 
 		GardenPipeline.Run run = pipeline.start(question, NoiseProfile.NONE, alice);
 
@@ -235,10 +236,10 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.contains(run.pending().processId());
 
 		PipelineAnswer answer = pipeline.respond(run.pending().processId(), alice.spaceId(), alice.gardenId(),
-				new HumanAnswer(List.of(), "Lavender is outside the garden dataset", "alice"));
+				new HumanAnswer(List.of(), "Lavender is outside the garden dataset", "gpa-alice"));
 
 		assertThat(answer.answeredByHuman()).isTrue();
-		assertThat(answer.reviewer()).isEqualTo("alice");
+		assertThat(answer.reviewer()).isEqualTo("gpa-alice");
 		assertThat(answer.escalated()).isTrue();
 		assertThat(answer.answer()).isEmpty();
 		assertThat(answer.text()).isEqualTo("a human answered");
@@ -249,10 +250,10 @@ class GardenPipelineAgentTest extends PipelineContext {
 
 		PipelineRunRecord record = stored(alice, run.pending().processId());
 		assertThat(record.getQuestionId()).isEqualTo("hard-3");
-		assertThat(record.getStartedBy()).isEqualTo("alice");
+		assertThat(record.getStartedBy()).isEqualTo("gpa-alice");
 		assertThat(record.isDecisionEscalated()).isTrue();
 		assertThat(record.isAnsweredByHuman()).isTrue();
-		assertThat(record.getReviewer()).isEqualTo("alice");
+		assertThat(record.getReviewer()).isEqualTo("gpa-alice");
 		assertThat(record.getJenaAnswer()).isEmpty();
 		assertThat(record.getMatchesJena()).isTrue();
 	}
@@ -262,7 +263,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 		whenCreateObject(prompt -> prompt.contains("Question: Which plants are companions of Tomato?"), Intent.class)
 			.thenReturn(Intent.of(QueryKind.COMPANIONS, "Tomato"));
 
-		RunContext bob = signedIn("bob");
+		RunContext bob = signedIn("gpa-bob");
 		GardenPipeline.Run run = pipeline.start(new Question("easy-1", "Which plants are companions of Tomato?"),
 				NoiseProfile.NONE, bob);
 
@@ -285,8 +286,8 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.thenReturn(Intent.of(QueryKind.COMPANIONS, "Lavender"));
 		whenGenerateText(prompt -> prompt.contains("A person of the space answered this question"))
 			.thenReturn("answered");
-		RunContext carol = signedIn("carol");
-		RunContext dave = signedIn("dave");
+		RunContext carol = signedIn("gpa-carol");
+		RunContext dave = signedIn("gpa-dave");
 
 		GardenPipeline.Run run = pipeline.start(new Question("hard-3", "Which plants are companions of Lavender?"),
 				NoiseProfile.NONE, carol);
@@ -296,10 +297,10 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.extracting(GardenPipeline.PendingReview::processId)
 			.doesNotContain(processId);
 		assertThatThrownBy(() -> pipeline.respond(processId, dave.spaceId(), dave.gardenId(),
-				new HumanAnswer(List.of(), "", "dave")))
+				new HumanAnswer(List.of(), "", "gpa-dave")))
 			.isInstanceOf(NoSuchElementException.class);
 
-		pipeline.respond(processId, carol.spaceId(), carol.gardenId(), new HumanAnswer(List.of(), "", "carol"));
+		pipeline.respond(processId, carol.spaceId(), carol.gardenId(), new HumanAnswer(List.of(), "", "gpa-carol"));
 		assertThat(history.recent(carol.spaceId(), carol.gardenId(), carol.startedBy()))
 			.extracting(PipelineRunRecord::getProcessId)
 			.contains(processId);
@@ -314,7 +315,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.thenReturn(Intent.of(QueryKind.COMPANIONS, "tomato"));
 
 		GardenPipeline.Run run = pipeline
-			.askKnowledgeBase(new Question("ask", "Which plants are companions of tomato?"), signedIn("maria"));
+			.askKnowledgeBase(new Question("ask", "Which plants are companions of tomato?"), signedIn("gpa-maria"));
 
 		assertThat(run.answer().answer()).containsExactlyInAnyOrder("Basil", "Onion", "Parsley", "Carrot");
 		assertThat(run.answer().sources()).contains("agronet-basil-2016", "cornell-1999");
@@ -326,7 +327,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.thenReturn(new Intent(QueryKind.COMPANIONS, "Tomato", null, "it"));
 
 		GardenPipeline.Run run = pipeline
-			.askKnowledgeBase(new Question("ask", "Quali piante sono compagne del pomodoro?"), signedIn("paola"));
+			.askKnowledgeBase(new Question("ask", "Quali piante sono compagne del pomodoro?"), signedIn("gpa-paola"));
 
 		assertThat(run.answer().answer()).containsExactlyInAnyOrder("Basilico", "Cipolla", "Prezzemolo", "Carota");
 		verifyGenerateText(prompt -> prompt.contains("in the language of the question") && prompt.contains("Values: [")
@@ -339,8 +340,8 @@ class GardenPipelineAgentTest extends PipelineContext {
 				Intent.class)
 			.thenReturn(new Intent(QueryKind.RELEVANT_PESTS, "tomato", "SUMMER"));
 
-		GardenPipeline.Run run = pipeline
-			.askKnowledgeBase(new Question("ask", "Which pests are relevant for tomato in summer?"), signedIn("nora"));
+		GardenPipeline.Run run = pipeline.askKnowledgeBase(
+				new Question("ask", "Which pests are relevant for tomato in summer?"), signedIn("gpa-nora"));
 
 		assertThat(run.answer().answer()).contains("Late blight", "Colorado potato beetle", "Tomato leafminer")
 			.doesNotContain("Carrot fly");
@@ -349,8 +350,8 @@ class GardenPipelineAgentTest extends PipelineContext {
 
 	@Test
 	void aSpaceSeesItsOwnProposedFactsAndNamesOthersDoNot() {
-		RunContext rita = signedIn("rita");
-		RunContext sam = signedIn("sam");
+		RunContext rita = signedIn("gpa-rita");
+		RunContext sam = signedIn("gpa-sam");
 		// As if a member of rita's space had added them (#24): proposal ids only label
 		// the sources here.
 		contributions.apply(9001, rita.spaceId(), new Contribution.Alias("tomato", "pomodorino", "it"));
@@ -379,7 +380,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.thenReturn(new Intent(QueryKind.PEST_RISK, null, null, "en", null, month));
 
 		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", "What threatens my garden now?"),
-				withGarden("carl"));
+				withGarden("gpa-carl"));
 
 		assertThat(run.answer()).isNotNull();
 		assertThat(run.answer().notes()).singleElement()
@@ -391,10 +392,10 @@ class GardenPipelineAgentTest extends PipelineContext {
 
 	@Test
 	void aGardenAbroadUsesItsOwnClimateProfileAndIsToldWhy() {
-		RunContext space = signedIn("gino");
-		var lyon = gardens.saveGarden(space.spaceId(), "gino", null, "Allotment", "Lyon",
+		RunContext space = signedIn("gpa-gino");
+		var lyon = gardens.saveGarden(space.spaceId(), "gpa-gino", null, "Allotment", "Lyon",
 				new java.math.BigDecimal("45.76"), new java.math.BigDecimal("4.84"), "FR");
-		RunContext run = new RunContext(space.spaceId(), lyon.id(), "gino");
+		RunContext run = new RunContext(space.spaceId(), lyon.id(), "gpa-gino");
 		whenCreateObject(prompt -> prompt.contains("Question: When do I sow tomato?"), Intent.class)
 			.thenReturn(new Intent(QueryKind.SOWING_TIME, "tomato", null, "en"));
 
@@ -410,17 +411,17 @@ class GardenPipelineAgentTest extends PipelineContext {
 
 	@Test
 	void aPestQuestionInAGardenAbroadUsesThePestMonthsAndNoItalianCalendar() {
-		RunContext space = signedIn("gina");
+		RunContext space = signedIn("gpa-gina");
 		// The garden's altitude is known (Lyon, 171 m), so its lettuce still has November
 		// in its season and
 		// the pest months moved with it keep November too (#162).
-		var lyon = gardens.saveGarden(space.spaceId(), "gina", null, "Jardin", "Lyon",
+		var lyon = gardens.saveGarden(space.spaceId(), "gpa-gina", null, "Jardin", "Lyon",
 				new java.math.BigDecimal("45.76"), new java.math.BigDecimal("4.84"), "FR", 171);
-		var plot = gardens.savePlot(space.spaceId(), "gina", lyon.id(), null, "Planche", PlotKind.GROUND, Soil.LOAMY,
-				null);
-		gardens.plant(space.spaceId(), "gina", plot.id(), "lettuce", PlantingMethod.SOWN,
+		var plot = gardens.savePlot(space.spaceId(), "gpa-gina", lyon.id(), null, "Planche", PlotKind.GROUND,
+				Soil.LOAMY, null);
+		gardens.plant(space.spaceId(), "gpa-gina", plot.id(), "lettuce", PlantingMethod.SOWN,
 				java.time.LocalDate.of(2026, 10, 1), null);
-		RunContext run = new RunContext(space.spaceId(), lyon.id(), "gina");
+		RunContext run = new RunContext(space.spaceId(), lyon.id(), "gpa-gina");
 		whenCreateObject(prompt -> prompt.contains("Question: What threatens my garden now?"), Intent.class)
 			.thenReturn(new Intent(QueryKind.PEST_RISK, null, null, "en", null, "NOVEMBER"));
 
@@ -438,12 +439,12 @@ class GardenPipelineAgentTest extends PipelineContext {
 
 	@Test
 	void aGuestCannotAskInTheSpace() {
-		RunContext owner = signedIn("ugne");
-		spaces.signedIn("vito");
-		spaces.addMember(owner.spaceId(), "ugne", "vito", app.rootology.spaces.Role.GUEST);
+		RunContext owner = signedIn("gpa-ugne");
+		spaces.signedIn("gpa-vito");
+		spaces.addMember(owner.spaceId(), "gpa-ugne", "gpa-vito", app.rootology.spaces.Role.GUEST);
 
 		assertThatThrownBy(() -> pipeline.askKnowledgeBase(new Question("ask", "Anything?"),
-				new RunContext(owner.spaceId(), 0, "vito")))
+				new RunContext(owner.spaceId(), 0, "gpa-vito")))
 			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
 		verifyNoInteractions();
 	}
@@ -453,9 +454,9 @@ class GardenPipelineAgentTest extends PipelineContext {
 
 	@Test
 	void overTheDailyLimitNoPaidCallIsMade() {
-		RunContext run = signedIn("wilma");
+		RunContext run = signedIn("gpa-wilma");
 		for (int i = 0; i < usage.defaultLimit(); i++) {
-			usage.record("wilma", run.spaceId(), app.rootology.usage.UsageKind.QUESTION,
+			usage.record("gpa-wilma", run.spaceId(), app.rootology.usage.UsageKind.QUESTION,
 					new app.rootology.usage.RunUsage(2, 0, 0, 0, 1));
 		}
 
@@ -469,7 +470,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 
 	@Test
 	void aWaitingQuestionAndItsAnswerAreAnnouncedForNotifications() {
-		RunContext run = signedIn("yara");
+		RunContext run = signedIn("gpa-yara");
 		whenCreateObject(prompt -> prompt.contains("Question: Which plants are companions of mango?"), Intent.class)
 			.thenReturn(Intent.of(QueryKind.ACTIVE_SEASONS, "tomato"));
 		whenGenerateText(prompt -> prompt.contains("A person of the space answered this question"))
@@ -478,16 +479,16 @@ class GardenPipelineAgentTest extends PipelineContext {
 		GardenPipeline.Run asked = pipeline
 			.askKnowledgeBase(new Question("ask", "Which plants are companions of mango?"), run);
 		pipeline.respond(asked.pending().processId(), run.spaceId(), run.gardenId(),
-				new HumanAnswer(List.of(), "", "yara"));
+				new HumanAnswer(List.of(), "", "gpa-yara"));
 
 		assertThat(applicationEvents.stream(EscalationWaiting.class)).singleElement().satisfies(e -> {
 			assertThat(e.spaceId()).isEqualTo(run.spaceId());
-			assertThat(e.askedBy()).isEqualTo("yara");
+			assertThat(e.askedBy()).isEqualTo("gpa-yara");
 			assertThat(e.reason()).isEqualTo("active season of tomato is not declared");
 		});
 		assertThat(applicationEvents.stream(EscalationResolved.class)).singleElement()
 			.extracting(EscalationResolved::reviewer)
-			.isEqualTo("yara");
+			.isEqualTo("gpa-yara");
 	}
 
 	@Test
@@ -530,7 +531,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 
 	@Test
 	void aQuestionSomeoneElseIsAnsweringIsNotAnsweredTwice() {
-		RunContext run = signedIn("ugo");
+		RunContext run = signedIn("gpa-ugo");
 		whenCreateObject(prompt -> prompt.contains("Question: Which plants are companions of guava?"), Intent.class)
 			.thenReturn(Intent.of(QueryKind.ACTIVE_SEASONS, "tomato"));
 		whenGenerateText(prompt -> prompt.contains("A person of the space answered this question")
@@ -544,7 +545,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 		// before any call.
 		assertThat(escalations.claim(processId, "rival")).isTrue();
 		assertThatThrownBy(() -> pipeline.respond(processId, run.spaceId(), run.gardenId(),
-				new HumanAnswer(List.of("Basilico"), "", "ugo")))
+				new HumanAnswer(List.of("Basilico"), "", "gpa-ugo")))
 			.isInstanceOf(AlreadyAnsweredException.class);
 		assertThat(pipeline.pending(run.spaceId(), run.gardenId(), run.startedBy())).hasSize(1);
 
@@ -552,14 +553,14 @@ class GardenPipelineAgentTest extends PipelineContext {
 		// through.
 		escalations.release(processId);
 		PipelineAnswer answer = pipeline.respond(processId, run.spaceId(), run.gardenId(),
-				new HumanAnswer(List.of("Basilico"), "", "ugo"));
+				new HumanAnswer(List.of("Basilico"), "", "gpa-ugo"));
 		assertThat(answer.text()).isEqualTo("answered once");
 		assertThat(pipeline.pending(run.spaceId(), run.gardenId(), run.startedBy())).isEmpty();
 	}
 
 	@Test
 	void anAnswerThatCannotBeFinishedLeavesTheQuestionWaiting() {
-		RunContext run = signedIn("vito");
+		RunContext run = signedIn("gpa-vito");
 		whenCreateObject(prompt -> prompt.contains("Question: Which plants are companions of lychee?"), Intent.class)
 			.thenReturn(Intent.of(QueryKind.ACTIVE_SEASONS, "tomato"));
 		whenGenerateText(prompt -> prompt.contains("A person of the space answered this question")
@@ -575,18 +576,18 @@ class GardenPipelineAgentTest extends PipelineContext {
 		}
 
 		assertThatThrownBy(() -> pipeline.respond(processId, run.spaceId(), run.gardenId(),
-				new HumanAnswer(List.of("Menta"), "", "vito")))
+				new HumanAnswer(List.of("Menta"), "", "gpa-vito")))
 			.isInstanceOf(app.rootology.resilience.ServiceUnavailableException.class);
 
 		claude.breaker.success();
 		assertThat(pipeline
-			.respond(processId, run.spaceId(), run.gardenId(), new HumanAnswer(List.of("Menta"), "", "vito"))
+			.respond(processId, run.spaceId(), run.gardenId(), new HumanAnswer(List.of("Menta"), "", "gpa-vito"))
 			.text()).as("released, not stuck").isEqualTo("answered later");
 	}
 
 	@Test
 	void aWaitingQuestionSurvivesTheLossOfItsAgentAndCanStillBeAnswered() {
-		RunContext run = signedIn("zeno");
+		RunContext run = signedIn("gpa-zeno");
 		whenCreateObject(prompt -> prompt.contains("Question: Which plants are companions of feijoa?"), Intent.class)
 			.thenReturn(Intent.of(QueryKind.ACTIVE_SEASONS, "tomato"));
 		whenGenerateText(prompt -> prompt.contains("A person of the space answered this question")
@@ -603,7 +604,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.extracting(GardenPipeline.PendingReview::processId)
 			.containsExactly(processId);
 		PipelineAnswer answer = pipeline.respond(processId, run.spaceId(), run.gardenId(),
-				new HumanAnswer(List.of("Rosmarino"), "From experience", "zeno"));
+				new HumanAnswer(List.of("Rosmarino"), "From experience", "gpa-zeno"));
 
 		assertThat(answer.answeredByHuman()).isTrue();
 		assertThat(answer.answer()).containsExactly("Rosmarino");
@@ -611,17 +612,17 @@ class GardenPipelineAgentTest extends PipelineContext {
 		assertThat(pipeline.pending(run.spaceId(), run.gardenId(), run.startedBy())).isEmpty();
 		assertThat(history.recent(run.spaceId(), run.gardenId(), run.startedBy()))
 			.extracting(PipelineRunRecord::getReviewer)
-			.contains("zeno");
+			.contains("gpa-zeno");
 		assertThat(applicationEvents.stream(EscalationResolved.class)).anyMatch(e -> e.processId().equals(processId));
 		assertThatThrownBy(() -> pipeline.respond(processId, run.spaceId(), run.gardenId(),
-				new HumanAnswer(List.of(), "", "zeno")))
+				new HumanAnswer(List.of(), "", "gpa-zeno")))
 			.as("answered once")
 			.isInstanceOf(NoSuchElementException.class);
 	}
 
 	@Test
 	void everyQuestionAndEveryAnswerToAnEscalationIsRecorded() {
-		RunContext run = signedIn("xavier");
+		RunContext run = signedIn("gpa-xavier");
 		whenCreateObject(prompt -> prompt.contains("Question: Which plants are companions of papaya?"), Intent.class)
 			.thenReturn(Intent.of(QueryKind.ACTIVE_SEASONS, "tomato"));
 		whenGenerateText(prompt -> prompt.contains("A person of the space answered this question"))
@@ -629,11 +630,11 @@ class GardenPipelineAgentTest extends PipelineContext {
 
 		GardenPipeline.Run asked = pipeline
 			.askKnowledgeBase(new Question("ask", "Which plants are companions of papaya?"), run);
-		assertThat(usage.today("xavier").used()).isEqualTo(1);
+		assertThat(usage.today("gpa-xavier").used()).isEqualTo(1);
 		pipeline.respond(asked.pending().processId(), run.spaceId(), run.gardenId(),
-				new HumanAnswer(List.of(), "not in the garden", "xavier"));
+				new HumanAnswer(List.of(), "not in the garden", "gpa-xavier"));
 
-		assertThat(usage.today("xavier").used()).as("an answer to an escalation is not a question").isEqualTo(1);
+		assertThat(usage.today("gpa-xavier").used()).as("an answer to an escalation is not a question").isEqualTo(1);
 	}
 
 	@Test
@@ -642,7 +643,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.thenReturn(Intent.of(QueryKind.COMPANIONS, "Aglione"));
 
 		GardenPipeline.Run run = pipeline
-			.askKnowledgeBase(new Question("ask", "Which plants are companions of Aglione?"), signedIn("omar"));
+			.askKnowledgeBase(new Question("ask", "Which plants are companions of Aglione?"), signedIn("gpa-omar"));
 
 		assertThat(run.pending()).isNull();
 		assertThat(run.answer().answer()).isEmpty();
@@ -656,7 +657,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.thenReturn(Intent.of(QueryKind.ANTAGONISTS, "tomato"));
 
 		GardenPipeline.Run run = pipeline
-			.askKnowledgeBase(new Question("ask", "What should I not plant next to tomato?"), signedIn("quentin"));
+			.askKnowledgeBase(new Question("ask", "What should I not plant next to tomato?"), signedIn("gpa-quentin"));
 
 		assertThat(run.answer().answer()).contains("Potato", "Florence fennel", "Cabbage").doesNotContain("Basil");
 		assertThat(run.answer().sources()).contains("purdue-bp80");
@@ -670,9 +671,9 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.thenReturn(new Intent(QueryKind.SOWING_TIME, "tomato", null, "en", "NORD", null));
 
 		GardenPipeline.Run centre = pipeline.askKnowledgeBase(new Question("ask", "When do I sow tomato?"),
-				inVasto("rosa"));
+				inVasto("gpa-rosa"));
 		GardenPipeline.Run north = pipeline.askKnowledgeBase(new Question("ask", "When do I sow tomato in the north?"),
-				signedIn("rosa"));
+				signedIn("gpa-rosa"));
 
 		assertThat(centre.answer().answer()).containsExactlyInAnyOrder("FEBRUARY", "MARCH", "APRIL", "MAY");
 		assertThat(centre.answer().context().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.GARDEN);
@@ -688,7 +689,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.thenReturn(new Intent(QueryKind.SOW_NOW, null, null, "it", null, "MARCH"));
 
 		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", "Cosa posso seminare a marzo?"),
-				inVasto("sara"));
+				inVasto("gpa-sara"));
 
 		assertThat(run.answer().answer()).contains("Pomodoro", "Patata", "Basilico").doesNotContain("Zucchina");
 	}
@@ -710,7 +711,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.thenReturn(new Intent(QueryKind.GROWING_NOW, null, null, "en"));
 
 		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", "What do I grow now?"),
-				withGarden("tina"));
+				withGarden("gpa-tina"));
 
 		assertThat(run.answer().answer()).containsExactly("Tomato");
 		assertThat(run.answer().sources()).containsExactly("garden");
@@ -722,7 +723,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.thenReturn(new Intent(QueryKind.PEST_RISK, null, null, "en", null, "AUGUST"));
 
 		GardenPipeline.Run run = pipeline
-			.askKnowledgeBase(new Question("ask", "Which pests threaten my garden in August?"), withGarden("ugo"));
+			.askKnowledgeBase(new Question("ask", "Which pests threaten my garden in August?"), withGarden("gpa-ugo"));
 
 		assertThat(run.answer().answer()).contains("Late blight", "Tomato leafminer").doesNotContain("Carrot fly");
 		assertThat(run.answer().sources()).contains("eppo-codes");
@@ -734,7 +735,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.thenReturn(new Intent(QueryKind.SOW_IN_PLOT, "B", null, "en", null, "MARCH"));
 
 		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", "What can I sow in plot B in March?"),
-				withGarden("vera"));
+				withGarden("gpa-vera"));
 
 		// Lettuce is sowable in March in the north; tomato and eggplant would follow the
 		// tomato (Solanaceae);
@@ -749,7 +750,7 @@ class GardenPipelineAgentTest extends PipelineContext {
 			.thenReturn(new Intent(QueryKind.SOW_IN_PLOT, "Z", null, "en", null, "MARCH"));
 
 		GardenPipeline.Run run = pipeline.askKnowledgeBase(new Question("ask", "What can I sow in plot Z?"),
-				withGarden("walt"));
+				withGarden("gpa-walt"));
 
 		assertThat(run.answer()).isNull();
 	}

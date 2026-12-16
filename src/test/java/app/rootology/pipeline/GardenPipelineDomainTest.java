@@ -75,7 +75,7 @@ class GardenPipelineDomainTest extends PipelineContext {
 	void aQuestionClearlyOutsideGardensIsRefusedWithoutAClaudeCall() {
 		String text = "Come si fa il punto zig-zag a macchina? 7132";
 		doReturn(DomainFilter.Verdict.refusing(0.02)).when(domainFilter).judge(text);
-		RunContext run = inAGarden("nina");
+		RunContext run = inAGarden("gpd-nina");
 		double before = questions("off_domain");
 
 		GardenPipeline.Run result = pipeline.askKnowledgeBase(new Question("ask", text), run);
@@ -93,7 +93,7 @@ class GardenPipelineDomainTest extends PipelineContext {
 	void aRefusedQuestionIsStoredWithItsSpaceAndGardenAndCountsAgainstTheLimit() {
 		String text = "How do I change a car tyre? 8123";
 		doReturn(DomainFilter.Verdict.refusing(0.01)).when(domainFilter).judge(text);
-		RunContext run = inAGarden("otto");
+		RunContext run = inAGarden("gpd-otto");
 
 		pipeline.askKnowledgeBase(new Question("ask", text), run);
 
@@ -106,7 +106,7 @@ class GardenPipelineDomainTest extends PipelineContext {
 			assertThat(context.spaceName()).isNotBlank();
 			assertThat(context.gardenName()).isEqualTo("Home garden");
 		});
-		assertThat(usage.today("otto").used()).isEqualTo(1);
+		assertThat(usage.today("gpd-otto").used()).isEqualTo(1);
 	}
 
 	@Test
@@ -117,7 +117,7 @@ class GardenPipelineDomainTest extends PipelineContext {
 		doReturn(DomainFilter.Verdict.allowing(0.9)).when(domainFilter).judge("How do I change a car tyre? 9103");
 		whenCreateObject(prompt -> prompt.contains("Question: How do I change a car tyre? 9103"), Intent.class)
 			.thenReturn(Intent.of(QueryKind.COMPANIONS, "tomato"));
-		RunContext run = signedIn("piero");
+		RunContext run = signedIn("gpd-piero");
 
 		GardenPipeline.Run unscreened = pipeline
 			.askKnowledgeBase(new Question("ask", "How do I change a car tyre? 9102"), run);
@@ -130,10 +130,10 @@ class GardenPipelineDomainTest extends PipelineContext {
 
 		// #165: the history row says the question went on unscreened, so a later signal
 		// can leave it out.
-		assertThat(history.recent(run.spaceId(), 0, "piero")).filteredOn(row -> row.getQuestion().endsWith("9102"))
+		assertThat(history.recent(run.spaceId(), 0, "gpd-piero")).filteredOn(row -> row.getQuestion().endsWith("9102"))
 			.singleElement()
 			.satisfies(row -> assertThat(row.isDomainUnjudged()).isTrue());
-		assertThat(history.recent(run.spaceId(), 0, "piero")).filteredOn(row -> row.getQuestion().endsWith("9103"))
+		assertThat(history.recent(run.spaceId(), 0, "gpd-piero")).filteredOn(row -> row.getQuestion().endsWith("9103"))
 			.singleElement()
 			.satisfies(row -> assertThat(row.isDomainUnjudged()).isFalse());
 	}
@@ -142,7 +142,7 @@ class GardenPipelineDomainTest extends PipelineContext {
 	void askAnywayTakesTheNormalPathAndNeverAsksTheFilter() {
 		whenCreateObject(prompt -> prompt.contains("Question: How do I change a car tyre? 9101"), Intent.class)
 			.thenReturn(Intent.of(QueryKind.COMPANIONS, "tomato"));
-		RunContext run = signedIn("piero");
+		RunContext run = signedIn("gpd-piero");
 
 		GardenPipeline.Run result = pipeline.askKnowledgeBase(new Question("ask", "How do I change a car tyre? 9101"),
 				run, true);
@@ -168,13 +168,13 @@ class GardenPipelineDomainTest extends PipelineContext {
 			.thenReturn(Intent.of(QueryKind.COMPANIONS, "Lavender"));
 		whenGenerateText(prompt -> prompt.contains("A person of the space answered this question"))
 			.thenReturn("a human answered");
-		RunContext asker = signedIn("quinn");
+		RunContext asker = signedIn("gpd-quinn");
 		GardenPipeline.Run waiting = pipeline
 			.start(new Question("hard-3", "Which plants are companions of Lavender? 3311"), NoiseProfile.NONE, asker);
 		clearInvocations(domainFilter);
 
 		pipeline.respond(waiting.pending().processId(), asker.spaceId(), asker.gardenId(),
-				new HumanAnswer(java.util.List.of(), "not in the dataset", "quinn"));
+				new HumanAnswer(java.util.List.of(), "not in the dataset", "gpd-quinn"));
 
 		verify(domainFilter, never()).judge(anyString());
 	}
