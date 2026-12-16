@@ -20,6 +20,9 @@ public final class FrostSuitabilityRule {
 
 	public static final String ID = "frost-suitability-v1";
 
+	/** The predicate of the rule's readings. */
+	public static final String PREDICATE = "survivesWinter";
+
 	/** What the rule says about one crop at one site. */
 	public enum Verdict {
 

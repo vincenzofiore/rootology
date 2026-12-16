@@ -177,7 +177,8 @@ public class JevDecisionLayer implements DecisionLayer {
 	 * One call to Jev: is the question answerable, and is each candidate part of the
 	 * answer.
 	 */
-	public Judgments judge(Intent intent, GraphFacts facts) {
+	public Judgments judge(Intent intent, GraphFacts all) {
+		GraphFacts facts = withoutSettled(intent.kind(), all);
 		// Facts of the knowledge base carry their sources; the suite's do not. KB-only
 		// wording is sent only
 		// then, so the suite's requests stay exactly as recorded (#35).
@@ -250,6 +251,20 @@ public class JevDecisionLayer implements DecisionLayer {
 			judged.put(candidates.get(i), p);
 		}
 		return new Judgments(answerable, judged);
+	}
+
+	/**
+	 * In a list of crops to sow the winter rule has already decided (#202): its readings
+	 * stay with the facts for their sources, but made Jev doubt the whole answer.
+	 */
+	private static GraphFacts withoutSettled(QueryKind kind, GraphFacts facts) {
+		if (kind != QueryKind.SOW_NOW && kind != QueryKind.SOW_IN_PLOT) {
+			return facts;
+		}
+		return new GraphFacts(facts.readings()
+			.stream()
+			.filter(r -> !r.fact().predicate().equals(app.rootology.facts.FrostSuitabilityRule.PREDICATE))
+			.toList(), facts.notes());
 	}
 
 	/**

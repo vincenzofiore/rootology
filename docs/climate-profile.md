@@ -119,7 +119,9 @@ perennial with a known hardiness, at a site with a known winter minimum.
 
 In the answers about sowing and planting (`SOWING_TIME`, `SOW_NOW`, `SOW_IN_PLOT`, `PROPOSE_IN_AREA`) a
 perennial that does not stand the winter becomes an INFERRED reading, `survivesWinter`, with the crop's
-hardiness source and `agera5`, and a note that quotes both numbers and the verdict. `crop-proposal-v1` does not
+hardiness source and `agera5`, and a note that quotes both numbers and the verdict. In a list of crops
+(`SOW_NOW`, `SOW_IN_PLOT`) the rule decides before Jev (#202): a crop that does not survive in open ground leaves
+the list, one in a pot stays, both with the note, and the reading is not sent to Jev. `crop-proposal-v1` does not
 propose such a crop for a plot in the ground or a raised bed; in a pot or a planter it may propose it, with the
 note. On the garden home the crop's chip gets a snowflake with the short verdict as tooltip and aria label.
 

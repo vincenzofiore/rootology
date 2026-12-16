@@ -74,6 +74,30 @@ class JevDecisionLayerTest {
 	}
 
 	@Test
+	void theWinterRuleIsSettledBeforeAListOfCropsAndStillSentForOneCrop() {
+		var facts = new GraphFacts(List.of(
+				new Reading(new Fact("Kiwi", "plantIn", "NOVEMBER"), Reading.Source.CURATED, List.of("editorial"),
+						null),
+				Reading.inferred(new Fact("Kiwi", "survivesWinter", "only in a pot, sheltered in winter"),
+						"frost-suitability-v1", List.of("agera5"))));
+		String answers = """
+				{"answers":{"answerable":{"type":"noul","noul":0.9},
+				 "candidate_0":{"type":"noul","noul":0.9}}}""";
+		server.expect(requestTo("https://jev.test/v1/systemone"))
+			.andExpect(jsonPath("$.state.facts.length()").value(1))
+			.andExpect(jsonPath("$.state.facts[0].predicate").value("plantIn"))
+			.andRespond(withSuccess(answers, MediaType.APPLICATION_JSON));
+		server.expect(requestTo("https://jev.test/v1/systemone"))
+			.andExpect(jsonPath("$.state.facts.length()").value(2))
+			.andRespond(withSuccess(answers, MediaType.APPLICATION_JSON));
+
+		layer.decide(new Intent(QueryKind.SOW_NOW, null, null, "it", "NOVEMBER"), facts);
+		layer.decide(Intent.of(QueryKind.SOWING_TIME, "Kiwi"), facts);
+
+		server.verify();
+	}
+
+	@Test
 	void aDeclaredReadingAddsTheDeclaredSourceDescription() {
 		var facts = new GraphFacts(List.of(new Reading(new Fact("Davanzale", "hasDirectSun", "SHADE"),
 				Reading.Source.DECLARED, List.of("garden"), null)));

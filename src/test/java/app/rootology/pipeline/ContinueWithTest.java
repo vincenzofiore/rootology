@@ -75,9 +75,10 @@ class ContinueWithTest extends PipelineContext {
 		GardenPipeline.Run answered = pipeline.continueWith(new Question("ask", text), asked.intent(), run, turin());
 
 		assertThat(answered.answer()).isNotNull();
-		assertThat(answered.answer().answer()).as("Turin in November")
+		assertThat(answered.answer().answer())
+			.as("Turin in November, without kiwi, which does not survive the winter there")
 			.containsExactly("Aglio", "Albicocco", "Amarena", "Castagno", "Ciliegio", "Cotogno", "Gelso nero",
-					"Giuggiolo", "Kaki", "Kiwi", "Mandorlo", "Melo", "Nettarina", "Nocciolo", "Noce", "Pero", "Pesco",
+					"Giuggiolo", "Kaki", "Mandorlo", "Melo", "Nettarina", "Nocciolo", "Noce", "Pero", "Pesco",
 					"Scalogno", "Susino", "Uva da tavola");
 		assertThat(answered.answer().context().placeName()).isEqualTo("Torino");
 		assertThat(answered.answer().context().climateFrom()).isEqualTo(ContextSnapshot.ClimateFrom.PLACE);

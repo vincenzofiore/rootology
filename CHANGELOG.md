@@ -14,6 +14,7 @@ What each version of Rootology brings, for the people who use it and run it. The
 
 ### Fixed
 
+- "What can I sow now?" where the winter is too cold for one of the month's perennials, like kiwi in Turin, is answered at once: in open ground that crop is left out, with a note that says why, instead of the whole question waiting for a person (#202).
 - A service that keeps failing and recovering, like MeteoAlarm answering HTTP 500 on and off, now emails the admins at most once every 6 hours instead of at every reopening of its circuit (#197).
 - An area deleted while the morning weather alerts are being prepared can no longer stop them for every garden (#201).
 

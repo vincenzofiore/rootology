@@ -658,8 +658,19 @@ cases:
     garden: two-gardens-north
     weather: missing
     expect:
+      answer: [Aglio, Scalogno, Albicocco, Amarena, Ciliegio, Cotogno, Melo, Nettarina, Pero, Pesco, Susino, Gelso nero, Giuggiolo, Kaki, Uva da tavola, Mandorlo, Noce, Nocciolo, Castagno]
+      notes: [Kiwi stands -9.0, not available]
+
+  # The winter rule decides before Jev (#202): in open ground in Turin kiwi (-9 °C) leaves the list, with a note
+  # (the question above); on a terrace with only a pot it stays, to be sheltered in winter.
+  - id: sow-now-on-a-turin-terrace
+    question: Cosa posso seminare adesso?
+    intent: {kind: SOW_NOW, language: it}
+    garden: turin-terrace
+    weather: missing
+    expect:
       answer: [Aglio, Scalogno, Albicocco, Amarena, Ciliegio, Cotogno, Melo, Nettarina, Pero, Pesco, Susino, Gelso nero, Giuggiolo, Kaki, Kiwi, Uva da tavola, Mandorlo, Noce, Nocciolo, Castagno]
-      notes: [not available]
+      notes: ["in a pot, shelter it in winter", not available]
 
   - id: sow-now-in-the-southern-garden
     question: Cosa posso seminare adesso?
@@ -714,8 +725,8 @@ cases:
     intent: {kind: SOW_NOW, language: it, place: Torino}
     weather: missing
     expect:
-      answer: [Aglio, Scalogno, Albicocco, Amarena, Ciliegio, Cotogno, Melo, Nettarina, Pero, Pesco, Susino, Gelso nero, Giuggiolo, Kaki, Kiwi, Uva da tavola, Mandorlo, Noce, Nocciolo, Castagno]
-      notes: [not available]
+      answer: [Aglio, Scalogno, Albicocco, Amarena, Ciliegio, Cotogno, Melo, Nettarina, Pero, Pesco, Susino, Gelso nero, Giuggiolo, Kaki, Uva da tavola, Mandorlo, Noce, Nocciolo, Castagno]
+      notes: [Kiwi stands -9.0, not available]
 
   - id: sow-now-in-palermo-place
     question: Cosa posso seminare adesso a Palermo?
@@ -733,8 +744,8 @@ cases:
     garden: two-gardens-south
     weather: missing
     expect:
-      answer: [Aglio, Scalogno, Albicocco, Amarena, Ciliegio, Cotogno, Melo, Nettarina, Pero, Pesco, Susino, Gelso nero, Giuggiolo, Kaki, Kiwi, Uva da tavola, Mandorlo, Noce, Nocciolo, Castagno]
-      notes: [names the place Torino]
+      answer: [Aglio, Scalogno, Albicocco, Amarena, Ciliegio, Cotogno, Melo, Nettarina, Pero, Pesco, Susino, Gelso nero, Giuggiolo, Kaki, Uva da tavola, Mandorlo, Noce, Nocciolo, Castagno]
+      notes: [Kiwi stands -9.0, names the place Torino]
 
   - id: place-named-matching-several
     question: Quando semino il pomodoro a Sant'Angelo?
@@ -753,8 +764,8 @@ cases:
     garden: two-gardens-north
     weather: missing
     expect:
-      answer: [Aglio, Scalogno, Albicocco, Amarena, Ciliegio, Cotogno, Melo, Nettarina, Pero, Pesco, Susino, Gelso nero, Giuggiolo, Kaki, Kiwi, Uva da tavola, Mandorlo, Noce, Nocciolo, Castagno]
-      notes: [not available, Xyzville named in the question was not found]
+      answer: [Aglio, Scalogno, Albicocco, Amarena, Ciliegio, Cotogno, Melo, Nettarina, Pero, Pesco, Susino, Gelso nero, Giuggiolo, Kaki, Uva da tavola, Mandorlo, Noce, Nocciolo, Castagno]
+      notes: [Kiwi stands -9.0, not available, Xyzville named in the question was not found]
 
   # A question that needs no garden and no place is still answered at the space level: no choice.
   - id: companions-without-garden

@@ -318,6 +318,7 @@ public class GardenPipelineAgent {
 		// question has a site and a crop
 		// (#147): the perennial does not survive open ground there, and the note says so.
 		GardenFacts.FrostSuitability frost = garden.frost(context, run, facts);
+		facts.removeIf(f -> frost.rulesOut(full.kind(), f.fact()));
 		// The local forecast (#18) for questions about now: frost for sowing, blight for
 		// pest risk.
 		WeatherFacts.Result local = switch (full.kind()) {

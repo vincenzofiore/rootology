@@ -14,6 +14,7 @@ import app.rootology.facts.FrostSuitabilityRule;
 import app.rootology.facts.KnowledgeGraph;
 import app.rootology.facts.PestShiftRule;
 import app.rootology.facts.SourcedFact;
+import app.rootology.facts.SowingActivity;
 import app.rootology.garden.GardenService;
 import app.rootology.garden.GardenTime;
 import app.rootology.garden.GardenViews.PlantingSummary;
@@ -182,12 +183,26 @@ class GardenFacts {
 
 		static final FrostSuitability NONE = new FrostSuitability(List.of(), List.of());
 
+		/**
+		 * In a list of crops the rule decides, not Jev (#202): what does not survive the
+		 * winter there is not listed, and its note says why.
+		 */
+		boolean rulesOut(QueryKind kind, Fact fact) {
+			return (kind == QueryKind.SOW_NOW || kind == QueryKind.SOW_IN_PLOT)
+					&& SowingActivity.PREDICATES.contains(fact.predicate())
+					&& facts.stream()
+						.map(SourcedFact::fact)
+						.anyMatch(f -> f.subject().equals(fact.subject()) && NO.equals(f.object()));
+		}
+
 	}
 
 	/**
 	 * The question kinds with a site and a crop, where frost-suitability-v1 can say
 	 * something (#147).
 	 */
+	private static final String NO = "no";
+
 	private static final Set<QueryKind> FROST_KINDS = Set.of(QueryKind.SOWING_TIME, QueryKind.SOW_NOW,
 			QueryKind.SOW_IN_PLOT, QueryKind.PROPOSE_IN_AREA);
 
@@ -259,9 +274,9 @@ class GardenFacts {
 		sources.add(crop.get().hardinessSource());
 		sources.add(FrostSeasonRule.AGERA5);
 		SourcedFact fact = new SourcedFact(
-				new Fact(subject, "survivesWinter",
+				new Fact(subject, FrostSuitabilityRule.PREDICATE,
 						result.get().verdict() == FrostSuitabilityRule.Verdict.SHELTER_IN_POT
-								? "only in a pot, sheltered in winter" : "no"),
+								? "only in a pot, sheltered in winter" : NO),
 				List.copyOf(sources), FrostSuitabilityRule.ID);
 		Note note = Note.of(Note.Kind.FROST_SUITABILITY, subject,
 				String.format(Locale.ROOT, "%.1f", result.get().hardiness()),
