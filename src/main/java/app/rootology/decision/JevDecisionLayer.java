@@ -170,9 +170,9 @@ public class JevDecisionLayer implements DecisionLayer {
 			// The exception's message may carry the response body, which can repeat the
 			// request's facts (#27).
 			log.warn("Jev call failed: {}", e.getClass().getSimpleName());
-			return Decision.escalated("the decision layer did not answer");
+			return Decision.escalated("the decision layer did not answer").afterCall();
 		}
-		return decide(judgments, MIN_CONFIDENCE);
+		return decide(judgments, MIN_CONFIDENCE).afterCall();
 	}
 
 	/**

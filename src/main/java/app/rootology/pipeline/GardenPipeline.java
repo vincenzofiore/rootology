@@ -10,11 +10,9 @@ import com.embabel.agent.core.ProcessOptions;
 import com.embabel.agent.core.hitl.TypeRequest;
 import com.embabel.agent.core.hitl.TypeResponse;
 import app.rootology.decision.Decision;
-import app.rootology.decision.DecisionLayer;
 import app.rootology.decision.DomainFilter;
 import app.rootology.decision.GraphFacts;
 import app.rootology.decision.Intent;
-import app.rootology.decision.JevDecisionLayer;
 import app.rootology.decision.Note;
 import app.rootology.decision.QueryKind;
 import app.rootology.garden.GardenService;
@@ -118,8 +116,6 @@ public class GardenPipeline {
 
 	private final UsageService usage;
 
-	private final DecisionLayer decisionLayer;
-
 	private final DomainFilter domainFilter;
 
 	private final PipelineMetrics metrics;
@@ -135,9 +131,9 @@ public class GardenPipeline {
 	private final java.util.Map<String, Run> proposalRuns = new java.util.concurrent.ConcurrentHashMap<>();
 
 	GardenPipeline(AgentPlatform agentPlatform, ApplicationEventPublisher events, ClaudeCircuit claude,
-			SpaceService spaces, GardenService gardens, UsageService usage, DecisionLayer decisionLayer,
-			DomainFilter domainFilter, PendingEscalations pending, PlatformTransactionManager transactions,
-			PipelineMetrics metrics, app.rootology.garden.CropProposalService proposals, java.time.Clock clock) {
+			SpaceService spaces, GardenService gardens, UsageService usage, DomainFilter domainFilter,
+			PendingEscalations pending, PlatformTransactionManager transactions, PipelineMetrics metrics,
+			app.rootology.garden.CropProposalService proposals, java.time.Clock clock) {
 		this.proposals = proposals;
 		this.clock = clock;
 		this.agentPlatform = agentPlatform;
@@ -148,7 +144,6 @@ public class GardenPipeline {
 		this.spaces = spaces;
 		this.gardens = gardens;
 		this.usage = usage;
-		this.decisionLayer = decisionLayer;
 		this.domainFilter = domainFilter;
 		this.metrics = metrics;
 	}
@@ -244,7 +239,8 @@ public class GardenPipeline {
 		}
 		finally {
 			if (context.hasSpace()) {
-				usage.record(context.startedBy(), context.spaceId(), UsageKind.QUESTION, usageOf(process, 0));
+				usage.record(context.startedBy(), context.spaceId(), UsageKind.QUESTION,
+						usageOf(process, 0, jevCalls(process)));
 			}
 		}
 	}
@@ -308,7 +304,8 @@ public class GardenPipeline {
 			throw e;
 		}
 		finally {
-			usage.record(context.startedBy(), context.spaceId(), UsageKind.QUESTION, usageOf(process, 0));
+			usage.record(context.startedBy(), context.spaceId(), UsageKind.QUESTION,
+					usageOf(process, 0, jevCalls(process)));
 		}
 	}
 
@@ -361,7 +358,8 @@ public class GardenPipeline {
 			throw e;
 		}
 		finally {
-			usage.record(context.startedBy(), context.spaceId(), UsageKind.CONTINUATION, usageOf(process, 0));
+			usage.record(context.startedBy(), context.spaceId(), UsageKind.CONTINUATION,
+					usageOf(process, 0, jevCalls(process)));
 		}
 	}
 
@@ -393,10 +391,16 @@ public class GardenPipeline {
 	}
 
 	/**
-	 * The Claude calls made since invocation number `from`, and the Jev call of the run
-	 * if it reached Jev.
+	 * The Jev calls of a run, as its decision says (#206). An answer to a waiting
+	 * question decides nothing again, so it has none.
 	 */
-	private RunUsage usageOf(AgentProcess process, int from) {
+	private static int jevCalls(AgentProcess process) {
+		Decision decision = process.last(Decision.class);
+		return decision != null && decision.called() ? 1 : 0;
+	}
+
+	/** The Claude calls made since invocation number `from`, and the Jev calls given. */
+	private static RunUsage usageOf(AgentProcess process, int from, int jevCalls) {
 		var invocations = process.getLlmInvocations();
 		var since = invocations.subList(Math.min(from, invocations.size()), invocations.size());
 		int prompt = since.stream()
@@ -406,20 +410,7 @@ public class GardenPipeline {
 			.mapToInt(i -> i.getUsage().getCompletionTokens() == null ? 0 : i.getUsage().getCompletionTokens())
 			.sum();
 		double cost = since.stream().mapToDouble(LlmInvocation::cost).sum();
-		QuestionContext questionContext = process.last(QuestionContext.class);
-		Intent intent = questionContext == null ? null : questionContext.intent();
-		// A question the context refuses escalates before the decision layer, and one
-		// that only asks a
-		// choice never reaches it: no Jev call to count (#55, #107). Nor does what grows
-		// in the garden (#204), or a name the base does not know (#205).
-		boolean refused = questionContext != null
-				&& (questionContext.refusal() != null || questionContext.choice() != null);
-		GraphFacts facts = process.last(GraphFacts.class);
-		boolean unknown = facts != null && GardenPipelineAgent.unknownSubject(facts);
-		boolean jev = from == 0 && !refused && !unknown && decisionLayer instanceof JevDecisionLayer
-				&& process.last(Decision.class) != null && intent != null && intent.kind() != QueryKind.OTHER
-				&& intent.kind() != QueryKind.GROWING_NOW;
-		return new RunUsage(since.size(), prompt, completion, cost, jev ? 1 : 0);
+		return new RunUsage(since.size(), prompt, completion, cost, jevCalls);
 	}
 
 	/**
@@ -516,7 +507,7 @@ public class GardenPipeline {
 		finally {
 			// Recorded, never blocked: whoever answers a waiting question must not be
 			// stopped (#19).
-			usage.record(human.reviewer(), spaceId, UsageKind.REVIEW, usageOf(process, before));
+			usage.record(human.reviewer(), spaceId, UsageKind.REVIEW, usageOf(process, before, 0));
 		}
 		if (run.answer() == null) {
 			throw new IllegalStateException("Process " + processId + " is still waiting after the answer");

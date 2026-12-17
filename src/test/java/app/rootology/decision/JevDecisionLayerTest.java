@@ -148,6 +148,8 @@ class JevDecisionLayerTest {
 		assertThat(first.escalate()).isTrue();
 		assertThat(first.reason()).isEqualTo("the decision layer did not answer");
 		assertThat(open.reason()).isEqualTo("the decision layer is not available right now");
+		assertThat(first.called()).isTrue();
+		assertThat(open.called()).isFalse();
 		server.verify(); // exactly three calls: the fourth was not made
 	}
 
