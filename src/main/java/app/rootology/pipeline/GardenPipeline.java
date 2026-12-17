@@ -411,10 +411,12 @@ public class GardenPipeline {
 		// A question the context refuses escalates before the decision layer, and one
 		// that only asks a
 		// choice never reaches it: no Jev call to count (#55, #107). Nor does what grows
-		// in the garden (#204).
+		// in the garden (#204), or a name the base does not know (#205).
 		boolean refused = questionContext != null
 				&& (questionContext.refusal() != null || questionContext.choice() != null);
-		boolean jev = from == 0 && !refused && decisionLayer instanceof JevDecisionLayer
+		GraphFacts facts = process.last(GraphFacts.class);
+		boolean unknown = facts != null && GardenPipelineAgent.unknownSubject(facts);
+		boolean jev = from == 0 && !refused && !unknown && decisionLayer instanceof JevDecisionLayer
 				&& process.last(Decision.class) != null && intent != null && intent.kind() != QueryKind.OTHER
 				&& intent.kind() != QueryKind.GROWING_NOW;
 		return new RunUsage(since.size(), prompt, completion, cost, jev ? 1 : 0);

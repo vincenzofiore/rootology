@@ -1,6 +1,7 @@
 package app.rootology.pipeline;
 
 import app.rootology.decision.Intent;
+import app.rootology.decision.JevDecisionLayer;
 import app.rootology.decision.QueryKind;
 import app.rootology.facts.Contribution;
 import app.rootology.facts.KnowledgeContributions;
@@ -14,12 +15,15 @@ import app.rootology.spaces.SpaceService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.NoSuchElementException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 /**
  * Runs the pipeline agent on the real Embabel platform with the LLM mocked and the
@@ -450,6 +454,9 @@ class GardenPipelineAgentTest extends PipelineContext {
 	@Autowired
 	app.rootology.usage.UsageService usage;
 
+	@Autowired
+	JdbcClient jdbc;
+
 	@Test
 	void overTheDailyLimitNoPaidCallIsMade() {
 		RunContext run = signedIn("gpa-wilma");
@@ -647,6 +654,37 @@ class GardenPipelineAgentTest extends PipelineContext {
 		assertThat(run.answer().answer()).isEmpty();
 		assertThat(run.answer().notes()).containsExactly(
 				app.rootology.decision.Note.of(app.rootology.decision.Note.Kind.UNKNOWN_SUBJECT, "Aglione"));
+	}
+
+	@Test
+	void anUnknownCropCountsNoJevCall() {
+		whenCreateObject(prompt -> prompt.contains("Question: Which plants are companions of Aglione?"), Intent.class)
+			.thenReturn(Intent.of(QueryKind.COMPANIONS, "Aglione"));
+		whenCreateObject(prompt -> prompt.contains("Question: Which plants are companions of tomato?"), Intent.class)
+			.thenReturn(Intent.of(QueryKind.COMPANIONS, "tomato"));
+		RunContext unknown = signedIn("gpa-jev-unknown");
+		RunContext known = signedIn("gpa-jev-known");
+		// The count only asks which layer is active; the agent keeps deciding with the
+		// stub, so no call is made.
+		Object stub = ReflectionTestUtils.getField(pipeline, "decisionLayer");
+		ReflectionTestUtils.setField(pipeline, "decisionLayer", mock(JevDecisionLayer.class));
+		try {
+			pipeline.askKnowledgeBase(new Question("ask", "Which plants are companions of Aglione?"), unknown);
+			pipeline.askKnowledgeBase(new Question("ask", "Which plants are companions of tomato?"), known);
+		}
+		finally {
+			ReflectionTestUtils.setField(pipeline, "decisionLayer", stub);
+		}
+
+		assertThat(jevCalls("gpa-jev-known")).as("a known crop reaches the decision layer").isEqualTo(1);
+		assertThat(jevCalls("gpa-jev-unknown")).as("an unknown one does not (#205)").isZero();
+	}
+
+	private int jevCalls(String login) {
+		return jdbc.sql("SELECT sum(jev_calls) FROM usage_record WHERE github_login = ?")
+			.param(login)
+			.query(Integer.class)
+			.single();
 	}
 
 	@Test
