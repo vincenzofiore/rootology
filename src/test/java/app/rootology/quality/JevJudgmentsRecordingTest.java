@@ -97,7 +97,8 @@ class JevJudgmentsRecordingTest {
 		fixtures.stubPlaces(geoNames);
 		List<Judged> judged = new ArrayList<>();
 		for (GoldenQuestions.Case c : GOLDEN.cases()) {
-			if (c.intent().kind() == app.rootology.decision.QueryKind.OTHER) {
+			if (c.intent().kind() == app.rootology.decision.QueryKind.OTHER
+					|| c.intent().kind() == app.rootology.decision.QueryKind.GROWING_NOW) {
 				continue; // never sent to Jev
 			}
 			RunContext run = fixtures.space("judge-" + startedAt.toEpochMilli(), c);

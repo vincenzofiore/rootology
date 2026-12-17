@@ -410,11 +410,13 @@ public class GardenPipeline {
 		Intent intent = questionContext == null ? null : questionContext.intent();
 		// A question the context refuses escalates before the decision layer, and one
 		// that only asks a
-		// choice never reaches it: no Jev call to count (#55, #107).
+		// choice never reaches it: no Jev call to count (#55, #107). Nor does what grows
+		// in the garden (#204).
 		boolean refused = questionContext != null
 				&& (questionContext.refusal() != null || questionContext.choice() != null);
 		boolean jev = from == 0 && !refused && decisionLayer instanceof JevDecisionLayer
-				&& process.last(Decision.class) != null && intent != null && intent.kind() != QueryKind.OTHER;
+				&& process.last(Decision.class) != null && intent != null && intent.kind() != QueryKind.OTHER
+				&& intent.kind() != QueryKind.GROWING_NOW;
 		return new RunUsage(since.size(), prompt, completion, cost, jev ? 1 : 0);
 	}
 

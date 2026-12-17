@@ -261,6 +261,21 @@ class QuestionContextPipelineTest extends PipelineContext {
 			.isNotNull();
 	}
 
+	/** An empty garden is an answer too (#204): no person is asked to confirm it. */
+	@Test
+	void aGardenWithNothingGrowingIsAnsweredWithNoDecisionLayer() {
+		long space = spaceOf("ctx-bare");
+		long garden = garden(space, "ctx-bare", "Orto", "45.46", "9.19");
+
+		var run = ask("ctx-bare", space, garden, "Cosa cresce nel mio orto?",
+				new Intent(QueryKind.GROWING_NOW, null, null, "it"));
+
+		assertThat(run.pending()).isNull();
+		assertThat(run.answer().answer()).isEmpty();
+		assertThat(run.answer().escalated()).isFalse();
+		verify(decisionLayer, never()).decide(any(), any());
+	}
+
 	/**
 	 * A question naming another garden (#57): Claude read the names, and the answer and
 	 * its history are that garden's.
@@ -283,6 +298,7 @@ class QuestionContextPipelineTest extends PipelineContext {
 		assertThat(run.answer().answer()).containsExactly("Lattuga");
 		assertThat(run.answer().notes()).extracting(Note::kind).contains(Note.Kind.GARDEN_OF_QUESTION);
 		assertThat(run.answer().context().gardenName()).isEqualTo("Orto sul mare");
+		verify(decisionLayer, never()).decide(any(), any());
 		assertThat(history.recent(space, sea, "ctx-other")).as("the history is the named garden's").hasSize(1);
 		assertThat(history.recent(space, roof, "ctx-other")).isEmpty();
 	}

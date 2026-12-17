@@ -363,7 +363,8 @@ public class GardenPipelineAgent {
 
 	/**
 	 * The decision layer decides; a context that cannot answer (#55) escalates before it,
-	 * so no Jev call is made and no value is guessed.
+	 * so no Jev call is made and no value is guessed. What grows in the garden needs no
+	 * judgment either (#204).
 	 */
 	@Action(description = "Decide the answer and its confidence from the raw facts")
 	public Decision decide(QuestionContext context, GraphFacts facts) {
@@ -377,8 +378,27 @@ public class GardenPipelineAgent {
 			// escalation.
 			return new Decision(List.of(), 0.0, false, "");
 		}
-		return context.refusal() == null ? decisionLayer.decide(context.intent(), facts)
-				: Decision.escalated(context.refusal());
+		if (context.refusal() != null) {
+			return Decision.escalated(context.refusal());
+		}
+		// Only in a space: the suite's runs have no garden, and "nothing" would be a
+		// guess.
+		return context.hasSpace() && context.intent().kind() == QueryKind.GROWING_NOW ? declaredPlantings(facts)
+				: decisionLayer.decide(context.intent(), facts);
+	}
+
+	/**
+	 * What grows in a garden is the list its members wrote (#204): nothing to judge, so
+	 * no Jev call and no person asked to confirm it, also when the list is empty.
+	 */
+	private static Decision declaredPlantings(GraphFacts facts) {
+		List<String> growing = facts.facts()
+			.filter(f -> f.predicate().equals("grows"))
+			.map(app.rootology.facts.Fact::object)
+			.distinct()
+			.toList();
+		return Decision.certain(growing, growing.isEmpty() ? "nothing is recorded as growing in this garden"
+				: "the crops recorded as growing in this garden");
 	}
 
 	@Action(cost = 1.0, description = "Settle the decision; in HUMAN mode an escalation waits for a person")

@@ -744,6 +744,14 @@ class GardenPipelineAgentTest extends PipelineContext {
 		assertThat(run.answer()).isNull();
 	}
 
+	/** With no garden there is no list to read (#204): never "nothing grows". */
+	@Test
+	void whatGrowsWithNoGardenIsEscalated() {
+		var answer = ask("growing", "What do I grow?", Intent.of(QueryKind.GROWING_NOW, null));
+
+		assertThat(answer.escalated()).isTrue();
+	}
+
 	@Test
 	void unsupportedQuestionIsEscalated() {
 		var answer = ask("other", "What is the best fertilizer?", Intent.of(QueryKind.OTHER, null));

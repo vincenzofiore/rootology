@@ -149,7 +149,9 @@ public class JevDecisionLayer implements DecisionLayer {
 
 	@Override
 	public Decision decide(Intent intent, GraphFacts facts) {
-		if (intent.kind() == QueryKind.OTHER) {
+		// What grows in a garden is read by the pipeline as declared (#204): here there
+		// is no garden.
+		if (intent.kind() == QueryKind.OTHER || intent.kind() == QueryKind.GROWING_NOW) {
 			return Decision.escalated("the question does not fit any supported shape");
 		}
 		// When Jev cannot be reached, a person decides: the human in the loop is the
@@ -314,7 +316,7 @@ public class JevDecisionLayer implements DecisionLayer {
 	}
 
 	/** Kinds whose question has no subject to look for in the facts. */
-	static final Set<QueryKind> SUBJECTLESS = Set.of(QueryKind.SOW_NOW, QueryKind.GROWING_NOW, QueryKind.PEST_RISK);
+	static final Set<QueryKind> SUBJECTLESS = Set.of(QueryKind.SOW_NOW, QueryKind.PEST_RISK);
 
 	/**
 	 * Kind, subject and season as always; zone and month only when set, so suite requests
@@ -379,11 +381,6 @@ public class JevDecisionLayer implements DecisionLayer {
 						result.add(f.subject());
 					}
 				}
-				case GROWING_NOW -> {
-					if (f.predicate().equals("grows")) {
-						result.add(f.object());
-					}
-				}
 				case PEST_RISK -> {
 					if (f.predicate().equals("threatens")) {
 						result.add(f.subject());
@@ -399,7 +396,7 @@ public class JevDecisionLayer implements DecisionLayer {
 						result.add(f.subject());
 					}
 				}
-				case OTHER -> {
+				case GROWING_NOW, OTHER -> {
 				}
 			}
 		}
@@ -479,7 +476,6 @@ public class JevDecisionLayer implements DecisionLayer {
 			case SOW_NOW ->
 				"The answer is every crop X such that (X, sowIn, `intent.month`), (X, seedbedIn, `intent.month`), "
 						+ "(X, transplantIn, `intent.month`) or (X, plantIn, `intent.month`) is a fact for `intent.zone`, unless (X, avoidNow, frost) is a fact.";
-			case GROWING_NOW -> "The answer is every crop X such that (P, grows, X) is a fact for some plot P.";
 			case PEST_RISK -> "The answer is every pest or disease X such that (X, threatens, C) is a fact for some "
 					+ "crop C growing now.";
 			case SOW_IN_PLOT ->
@@ -497,7 +493,7 @@ public class JevDecisionLayer implements DecisionLayer {
 						+ "or TRADITIONAL_EVIDENCE (its help "
 						+ "to beneficial insects is only traditional). A crop is part of the answer only if the facts "
 						+ "support proposing it there.";
-			case OTHER -> "";
+			case GROWING_NOW, OTHER -> "";
 		};
 	}
 

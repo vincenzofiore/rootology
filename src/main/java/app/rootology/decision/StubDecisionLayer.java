@@ -24,20 +24,13 @@ public class StubDecisionLayer implements DecisionLayer {
 
 	@Override
 	public Decision decide(Intent intent, GraphFacts facts) {
-		if (intent.kind() == QueryKind.OTHER) {
+		// What grows in a garden is read by the pipeline as declared (#204): here there
+		// is no garden.
+		if (intent.kind() == QueryKind.OTHER || intent.kind() == QueryKind.GROWING_NOW) {
 			return Decision.escalated("the question does not fit any supported shape");
 		}
 		if (intent.kind() == QueryKind.SOW_NOW) {
 			return sowNow(intent.month(), facts);
-		}
-		if (intent.kind() == QueryKind.GROWING_NOW) {
-			List<String> growing = facts.facts()
-				.filter(f -> f.predicate().equals("grows"))
-				.map(Fact::object)
-				.distinct()
-				.toList();
-			return growing.isEmpty() ? Decision.escalated("nothing is recorded as growing in this space's gardens")
-					: Decision.certain(growing, "crops growing now in this space's gardens");
 		}
 		if (intent.kind() == QueryKind.PEST_RISK) {
 			List<String> threats = facts.facts()
