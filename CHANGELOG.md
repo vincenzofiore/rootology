@@ -6,6 +6,8 @@ What each version of Rootology brings, for the people who use it and run it. The
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-20
+
 ### Changed
 
 - A morning weather alert says when the region's official warnings are not available, so that silence is not read as "no warnings"; no separate notification is sent for it (#198).
@@ -407,7 +409,8 @@ The first release, for a few invited users.
 - Account deletion, data export and a public privacy page (#40).
 - Italian and English interface, usable on a phone, light and dark (#31).
 
-[Unreleased]: https://github.com/vincenzofiore/rootology/compare/v0.7.0...develop
+[Unreleased]: https://github.com/vincenzofiore/rootology/compare/v0.8.0...develop
+[0.8.0]: https://github.com/vincenzofiore/rootology/releases/tag/v0.8.0
 [0.7.0]: https://github.com/vincenzofiore/rootology/releases/tag/v0.7.0
 [0.6.0]: https://github.com/vincenzofiore/rootology/releases/tag/v0.6.0
 [0.5.0]: https://github.com/vincenzofiore/rootology/releases/tag/v0.5.0
