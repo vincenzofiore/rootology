@@ -45,11 +45,35 @@ jobs:
           name: surefire-reports
           path: target/surefire-reports/
 
+  # The Pleach slots the Maven build does not cover (#157): format, secrets (gitleaks) and SAST (Semgrep), so
+  # CI runs the same checks as the agents' Stop hook and the git hooks. Tests and static analysis stay in `test`.
+  pleach:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+          cache: maven
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install gitleaks and Semgrep (pinned)
+        run: |
+          curl -sSfLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum -c -
+          sudo tar -xzf gitleaks_8.30.1_linux_x64.tar.gz -C /usr/local/bin gitleaks
+          pipx install semgrep==1.190.0
+      - name: Format, secrets and SAST
+        run: npx --yes @getpleach/cli@0.2.1 verify --slot format --slot secrets --slot sast
+
   # The deployable image (#12, docs/operations.md), pushed to GitHub Container Registry once the tests pass:
   # for a push to main as `latest` and the commit; for a release tag vX.Y.Z (a commit of main) as `X.Y.Z` and
   # the commit, with a GitHub Release whose notes are generated from the pull requests and commits.
   publish:
-    needs: test
+    needs: [test, pleach]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-26.04
     timeout-minutes: 20
