@@ -83,6 +83,8 @@ class FirstStepsCardTest {
 			when(router.getRegistry()).thenReturn(registry);
 			when(registry.getTargetUrl(any(Class.class), any(RouteParameters.class))).thenReturn(Optional.of("url"));
 			service.when(VaadinService::getCurrent).thenReturn(vaadin);
+			// Vaadin 25.4's RouterLink asks for the service with getCurrentOrThrow.
+			service.when(VaadinService::getCurrentOrThrow).thenReturn(vaadin);
 			return new FirstStepsCard(steps, 1, 2);
 		}
 	}
