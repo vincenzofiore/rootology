@@ -32,7 +32,7 @@
 		<java.version>25</java.version>
 		<spring-modulith.version>2.2.0</spring-modulith.version>
 		<embabel-agent.version>1.5.5</embabel-agent.version>
-		<vaadin.version>25.3.7</vaadin.version>
+		<vaadin.version>25.4.0</vaadin.version>
 		<!-- Tests tagged live-api call Claude and Jev for real; run them with -Plive -->
 		<excluded.test.groups>live-api</excluded.test.groups>
 		<!-- Code quality gates (#151): the versions were checked and approved by the owner -->
@@ -85,7 +85,7 @@
 		<dependency>
 			<groupId>org.apache.jena</groupId>
 			<artifactId>apache-jena-libs</artifactId>
-			<version>6.3.0</version>
+			<version>6.4.0</version>
 			<type>pom</type>
 		</dependency>
 		<!-- Vaadin Flow: the experiment UI (comparison view and escalation queue) -->
