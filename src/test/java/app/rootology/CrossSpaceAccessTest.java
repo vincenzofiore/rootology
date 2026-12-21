@@ -1,6 +1,8 @@
 package app.rootology;
 
 import app.rootology.enrichment.KnowledgeEnrichment;
+import app.rootology.decision.Intent;
+import app.rootology.decision.QueryKind;
 import app.rootology.facts.ClimateCells;
 import app.rootology.enrichment.ProposalScope;
 import app.rootology.facts.Contribution;
@@ -10,6 +12,9 @@ import app.rootology.garden.PlotKind;
 import app.rootology.garden.Soil;
 import app.rootology.history.RunHistory;
 import app.rootology.pipeline.GardenPipeline;
+import app.rootology.pipeline.HumanAnswer;
+import app.rootology.pipeline.Question;
+import app.rootology.pipeline.RunContext;
 import app.rootology.spaces.InvitationService;
 import app.rootology.spaces.Role;
 import app.rootology.spaces.SpaceService;
@@ -193,6 +198,65 @@ class CrossSpaceAccessTest {
 		assertThatThrownBy(() -> history.recent(victimSpace, garden, intruder)).isInstanceOf(RuntimeException.class);
 		assertThatThrownBy(() -> pipeline.pending(victimSpace, garden, intruder)).isInstanceOf(RuntimeException.class);
 		assertThat(enrichment.source(victimSpace, intruder, "proposal-1")).isEmpty();
+	}
+
+	/**
+	 * #157: the services the space and garden views call with a space or garden id from
+	 * the URL refuse a person who is not a member of that space.
+	 */
+	@Test
+	void servicesOfTheSpaceAndGardenViewsRefuseAnotherSpace() {
+		// GardensView, GardenHomeView, AreasView and AskView: the garden's own reads.
+		assertThatThrownBy(() -> gardens.growingOn(victimSpace, intruder, garden, LocalDate.of(2026, 6, 1)))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThat(gardens.growingOn(intruderSpace, intruder, garden, LocalDate.of(2026, 6, 1))).isEmpty();
+
+		// AreasView: what changes a plot or a planting.
+		assertThatThrownBy(() -> gardens.plant(victimSpace, intruder, plot, "tomato", PlantingMethod.SOWN,
+				LocalDate.of(2026, 5, 1), null))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> gardens.undoEndPlanting(victimSpace, intruder, planting))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+
+		// GardensView and AreasView: editing a garden that belongs to another space, from
+		// the intruder's own space.
+		assertThatThrownBy(
+				() -> gardens.saveGarden(intruderSpace, intruder, garden, "Mine", null, null, null, null, null, null))
+			.isInstanceOf(IllegalArgumentException.class);
+
+		// GardenHomeView and GardensView: the weather alerts of the space's gardens.
+		assertThat(notificationService.weatherAlerts(intruder, victimSpace, garden, 7)).isEmpty();
+
+		// MembersView: the space's members and their roles.
+		assertThatThrownBy(() -> spaces.membersOf(victimSpace, intruder))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> spaces.rename(victimSpace, intruder, "Mine"))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> spaces.changeRole(victimSpace, intruder, victim, Role.GUEST, null))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> spaces.block(victimSpace, intruder, victim, "Mine"))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> spaces.unblock(victimSpace, intruder, victim))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> spaces.leave(victimSpace, intruder, null))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> invitations.create(victimSpace, intruder, Role.MEMBER, null))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+
+		// AskView: the waiting questions, the history and the questions themselves.
+		assertThatThrownBy(() -> pipeline.pendingInSpace(victimSpace, intruder))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> history.recentInSpace(victimSpace, intruder))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> pipeline.askKnowledgeBase(new Question("audit", "when do I sow tomato?"),
+				new RunContext(victimSpace, garden, intruder)))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> pipeline.continueWith(new Question("audit", "when do I sow tomato?"),
+				new Intent(QueryKind.GROWING_NOW, "tomato", null), new RunContext(victimSpace, 0, intruder), garden))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> pipeline.respond("no-such-process", victimSpace, garden,
+				new HumanAnswer(java.util.List.of("answer"), null, intruder)))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
 	}
 
 	/**
