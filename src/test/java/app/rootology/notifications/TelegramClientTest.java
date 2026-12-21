@@ -7,6 +7,7 @@ import app.rootology.resilience.CircuitBreaker;
 import app.rootology.resilience.CircuitBreakers;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
@@ -180,6 +181,95 @@ class TelegramClientTest {
 			assertThat(update.message().chat().privateChat()).isTrue();
 			assertThat(update.message().text()).isEqualTo("/start abc");
 		});
+	}
+
+	/**
+	 * A revoked token (#157 scenario 1): polling must settle instead of asking and
+	 * complaining at every tick. After the failure threshold the poll circuit opens, so
+	 * the next polls make no request and write no line. (That the scheduled interval is
+	 * not stretched once the calls become instant is a property of the scheduler, not of
+	 * this class: see the summary.)
+	 */
+	@Test
+	void aRefusedTokenStopsThePollFromAskingAndComplainingEveryTick() {
+		server
+			.expect(ExpectedCount.times(CircuitBreaker.FAILURE_THRESHOLD),
+					requestTo(org.hamcrest.Matchers.startsWith("https://api.telegram.org/bot" + TOKEN + "/getUpdates")))
+			.andRespond(withStatus(HttpStatus.UNAUTHORIZED).contentType(MediaType.APPLICATION_JSON)
+				.body("{\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}"));
+		for (int i = 0; i < CircuitBreaker.FAILURE_THRESHOLD; i++) {
+			assertThat(client.updates(0)).isEmpty();
+		}
+		assertThat(polls.state()).isEqualTo(CircuitBreaker.State.OPEN);
+
+		int linesWhileFailing = logged().size();
+		for (int i = 0; i < 5; i++) {
+			assertThat(client.updates(0)).isEmpty();
+		}
+
+		server.verify(); // the five later polls made no request
+		assertThat(logged()).as("no line per poll while the circuit is open").hasSize(linesWhileFailing);
+	}
+
+	/**
+	 * A 429 on getUpdates carries {@code parameters.retry_after}: the next call must not
+	 * be before it, or Telegram answers 429 again.
+	 */
+	@Test
+	@Disabled("audit #157: 2 a 429 retry_after on getUpdates is not honoured")
+	void aRateLimitedPollIsNotAskedAgainBeforeRetryAfter() {
+		server
+			.expect(ExpectedCount.once(),
+					requestTo(org.hamcrest.Matchers.startsWith("https://api.telegram.org/bot" + TOKEN + "/getUpdates")))
+			.andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).contentType(MediaType.APPLICATION_JSON)
+				.body("{\"ok\":false,\"error_code\":429,\"description\":\"Too Many Requests\","
+						+ "\"parameters\":{\"retry_after\":30}}"));
+
+		assertThat(client.updates(41)).isEmpty();
+		assertThat(client.updates(41)).as("no call before retry_after").isEmpty();
+
+		server.verify();
+	}
+
+	/**
+	 * A 5xx (or a timeout, which is the same catch) is not an answer: the batch is not
+	 * read, so the offset stays where it was and the next poll gets the same updates
+	 * back.
+	 */
+	@Test
+	void aFailedPollAsksForTheSameUpdatesAgain() {
+		server.expect(requestTo(org.hamcrest.Matchers.allOf(
+				org.hamcrest.Matchers.startsWith("https://api.telegram.org/bot" + TOKEN + "/getUpdates"),
+				org.hamcrest.Matchers.containsString("offset=41"))))
+			.andRespond(withStatus(HttpStatus.BAD_GATEWAY));
+		server
+			.expect(requestTo(org.hamcrest.Matchers.allOf(
+					org.hamcrest.Matchers.startsWith("https://api.telegram.org/bot" + TOKEN + "/getUpdates"),
+					org.hamcrest.Matchers.containsString("offset=41"))))
+			.andRespond(withSuccess("{\"ok\":true,\"result\":[{\"update_id\":41,"
+					+ "\"message\":{\"message_id\":1,\"chat\":{\"id\":42,\"type\":\"private\"},"
+					+ "\"text\":\"/start abc\"}}]}", MediaType.APPLICATION_JSON));
+
+		assertThat(client.updates(41)).as("the failed poll").isEmpty();
+		assertThat(client.updates(41)).as("nothing lost").isPresent();
+		assertThat(polls.state()).isEqualTo(CircuitBreaker.State.CLOSED);
+		server.verify();
+	}
+
+	/**
+	 * Telegram's limit is 4096 characters; a longer text is refused (400). Losing it is
+	 * acceptable — the app cuts texts before they get here — but never silently.
+	 */
+	@Test
+	void aMessageOverTheLimitIsNeverLostWithoutALogLine() {
+		server.expect(requestTo("https://api.telegram.org/bot" + TOKEN + "/sendMessage"))
+			.andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON)
+				.body("{\"ok\":false,\"error_code\":400," + "\"description\":\"Bad Request: message is too long\"}"));
+
+		assertThat(client.send(CHAT, "a".repeat(4097))).isEqualTo(TelegramClient.Delivery.DROPPED);
+
+		assertThat(logged()).as("a refused message leaves a line in the log")
+			.anyMatch(line -> line.contains("Telegram refused one message") && line.contains("400"));
 	}
 
 	@Test

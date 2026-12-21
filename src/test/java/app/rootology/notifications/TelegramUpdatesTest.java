@@ -3,6 +3,7 @@ package app.rootology.notifications;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -82,6 +83,41 @@ class TelegramUpdatesTest {
 
 		verify(links, times(1)).fail(42L);
 		verify(telegram, never()).send(anyLong(), anyString());
+	}
+
+	/**
+	 * The client returns empty when Telegram did not answer (a timeout, a 5xx, an open
+	 * circuit); the offset must not move then, or that batch of updates is gone for good.
+	 */
+	@Test
+	void aFailedPollLeavesTheOffsetWhereItWasSoTheNextPollAsksForTheSameUpdate() {
+		when(telegram.configured()).thenReturn(true);
+		when(telegram.updates(0)).thenReturn(Optional.empty(), Optional.of(List.of(update(10, "private", "ciao"))));
+
+		updates.poll();
+		assertThat(updates.offset()).as("a failed batch moves nothing").isZero();
+
+		updates.poll();
+		verify(telegram, times(2)).updates(0);
+		verify(telegram).send(42L, TelegramMessages.notLinked());
+		assertThat(updates.offset()).isEqualTo(11);
+	}
+
+	/**
+	 * The offset lives in memory, so after a restart Telegram sends again a
+	 * {@code /start} whose code was already used: the code cannot be used twice, and the
+	 * person must not be told they are connected a second time.
+	 */
+	@Test
+	void aCodeReplayedAfterARestartLinksNothingTwiceAndSaysConnectedOnlyOnce() {
+		when(links.complete(CODE, 42L)).thenReturn(true, false);
+		List<TelegramClient.Update> replay = List.of(update(10, "private", "/start " + CODE));
+
+		updates.handle(replay);
+		new TelegramUpdates(telegram, links).handle(replay); // offset 0 after a restart
+
+		verify(links, times(2)).complete(CODE, 42L);
+		verify(telegram, times(1)).send(42L, TelegramMessages.connected());
 	}
 
 	@Test
