@@ -63,6 +63,9 @@ class CrossSpaceAccessTest {
 	KnowledgeEnrichment enrichment;
 
 	@Autowired
+	app.rootology.garden.CropProposalService proposals;
+
+	@Autowired
 	InvitationService invitations;
 
 	@Autowired
@@ -256,6 +259,42 @@ class CrossSpaceAccessTest {
 			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
 		assertThatThrownBy(() -> pipeline.respond("no-such-process", victimSpace, garden,
 				new HumanAnswer(java.util.List.of("answer"), null, intruder)))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+	}
+
+	/**
+	 * #157: the services the history and knowledge views call with a space or garden id
+	 * from the URL refuse a person who is not a member of that space.
+	 */
+	@Test
+	void servicesOfTheHistoryAndKnowledgeViewsRefuseAnotherSpace() {
+		// EscalationView, KnowledgeView and ProposalsView: the garden from the URL.
+		assertThatThrownBy(() -> gardens.garden(victimSpace, intruder, garden))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> gardens.plots(victimSpace, intruder, garden))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+
+		// KnowledgeView: the space's proposals, proposing one, withdrawing it.
+		assertThatThrownBy(() -> enrichment.ofSpace(victimSpace, intruder))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> enrichment.propose(victimSpace, intruder, ProposalScope.SPACE,
+				new Contribution.Alias("tomato", "pomodorino di casa", "it"), null))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		long proposal = enrichment
+			.propose(victimSpace, victim, ProposalScope.SPACE,
+					new Contribution.Alias("tomato", "pomodorino di casa", "it"), null)
+			.id();
+		assertThatThrownBy(() -> enrichment.withdraw(victimSpace, intruder, proposal))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+
+		// ProposalsView: the proposals of a garden, and the question behind them.
+		assertThatThrownBy(() -> proposals.propose(victimSpace, intruder, garden, java.time.Month.APRIL,
+				java.util.List.of(app.rootology.garden.CropProposalRule.Goal.VARIETY)))
+			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
+		assertThatThrownBy(() -> pipeline.propose(new Question("proposal", "what grows in the first area?"),
+				new Intent(QueryKind.PROPOSE_IN_AREA, "A", null, "en", "APRIL", null, null,
+						java.util.List.of("VARIETY")),
+				new RunContext(victimSpace, garden, intruder)))
 			.isInstanceOf(app.rootology.spaces.SpaceAccessException.class);
 	}
 
