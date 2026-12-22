@@ -16,7 +16,9 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -90,6 +92,14 @@ class TelegramClient {
 
 	private final CircuitBreaker pollBreaker;
 
+	private final Clock clock;
+
+	/**
+	 * When a 429 with retry_after allows the next getUpdates: until then the poll makes
+	 * no call at all.
+	 */
+	private volatile Instant notBeforeUpdates = Instant.EPOCH;
+
 	/**
 	 * The bot's @username for the deep link, read from getMe once and never asked twice.
 	 */
@@ -98,15 +108,15 @@ class TelegramClient {
 	@Autowired
 	TelegramClient(@Value("${rootology.telegram.base-url}") String baseUrl,
 			@Value("${rootology.telegram.bot-token:}") String token,
-			@Value("${rootology.telegram.poll-timeout}") Duration pollTimeout, CircuitBreakers circuits) {
+			@Value("${rootology.telegram.poll-timeout}") Duration pollTimeout, CircuitBreakers circuits, Clock clock) {
 		this(RestClient.builder().requestFactory(timeouts(Duration.ofSeconds(5))).build(),
 				RestClient.builder().requestFactory(timeouts(pollTimeout.plusSeconds(15))).build(), baseUrl, token,
-				pollTimeout.toSeconds(), circuits.forService(SERVICE), circuits.forService(UPDATES_SERVICE));
+				pollTimeout.toSeconds(), circuits.forService(SERVICE), circuits.forService(UPDATES_SERVICE), clock);
 	}
 
 	/** For tests: clients bound to a stub, no registry. */
 	TelegramClient(RestClient sending, RestClient polling, String baseUrl, String token, long pollTimeout,
-			CircuitBreaker breaker, CircuitBreaker pollBreaker) {
+			CircuitBreaker breaker, CircuitBreaker pollBreaker, Clock clock) {
 		this.sending = sending;
 		this.polling = polling;
 		this.token = token == null ? "" : token.trim();
@@ -115,6 +125,7 @@ class TelegramClient {
 		this.pollTimeout = pollTimeout;
 		this.breaker = breaker;
 		this.pollBreaker = pollBreaker;
+		this.clock = clock;
 	}
 
 	private static SimpleClientHttpRequestFactory timeouts(Duration read) {
@@ -239,10 +250,14 @@ class TelegramClient {
 
 	/**
 	 * The bot's updates, long polling (https://core.telegram.org/bots/api#getupdates).
-	 * Empty when the call failed or the circuit is open: the next poll asks again, and
-	 * the offset is not advanced.
+	 * Empty when the call failed, the circuit is open or Telegram asked to wait: the next
+	 * poll asks again, and the offset is not advanced. A 429 with {@code retry_after}
+	 * makes no call until then, so Telegram is not asked again during the wait.
 	 */
 	Optional<List<Update>> updates(long offset) {
+		if (clock.instant().isBefore(notBeforeUpdates)) {
+			return Optional.empty();
+		}
 		if (!configured() || !pollBreaker.allowsCall()) {
 			return Optional.empty();
 		}
@@ -253,17 +268,62 @@ class TelegramClient {
 						pollTimeout, ALLOWED_UPDATES)
 				.retrieve()
 				.body(Updates.class);
-			if (updates == null || !updates.ok() || updates.result() == null) {
+			if (!readable(updates)) {
 				pollBreaker.failure(call);
 				return Optional.empty();
 			}
 			pollBreaker.success(call);
 			return Optional.of(updates.result());
 		}
+		catch (RestClientResponseException e) {
+			if (!waitsFor(e, call)) {
+				pollBreaker.failure(call);
+				log.warn("Telegram did not answer getUpdates: {}", statusOf(e));
+			}
+			return Optional.empty();
+		}
 		catch (RestClientException e) {
 			pollBreaker.failure(call);
 			log.warn("Telegram did not answer getUpdates: {}", statusOf(e));
 			return Optional.empty();
+		}
+	}
+
+	/** True when Telegram answered with a batch, even an empty one. */
+	private static boolean readable(Updates updates) {
+		return updates != null && updates.ok() && updates.result() != null;
+	}
+
+	/**
+	 * True when a 429 asked us to wait: the poll then makes no call until then, and the
+	 * wait is neither a failure of the circuit nor a line per tick.
+	 */
+	private boolean waitsFor(RestClientResponseException response, Timer.Sample call) {
+		if (response.getStatusCode().value() != 429) {
+			return false;
+		}
+		Integer retryAfter = retryAfterOf(response);
+		if (retryAfter == null) {
+			return false;
+		}
+		// Flood control: the service answers, it just asked us to wait.
+		notBeforeUpdates = clock.instant().plusSeconds(retryAfter);
+		pollBreaker.success(call);
+		log.info("Telegram asked to wait {} s before polling again", retryAfter);
+		return true;
+	}
+
+	/**
+	 * The {@code parameters.retry_after} of a 429 body, or null when it is missing or
+	 * unreadable. Never the message of the body: it stays out of the logs.
+	 */
+	private static Integer retryAfterOf(RestClientResponseException response) {
+		try {
+			Reply.Body body = response.getResponseBodyAs(Reply.Body.class);
+			return body == null || body.parameters() == null ? null : body.parameters().retryAfter();
+		}
+		catch (RuntimeException notJson) {
+			return null;
 		}
 	}
 

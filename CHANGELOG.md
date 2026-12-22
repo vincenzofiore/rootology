@@ -6,6 +6,10 @@ What each version of Rootology brings, for the people who use it and run it. The
 
 ## [Unreleased]
 
+### Fixed
+
+- When Telegram asks the app to slow down, it waits the time Telegram asks before checking for new messages again, instead of asking every second and filling the server log (#157).
+
 ## [0.8.0] - 2026-12-20
 
 ### Changed

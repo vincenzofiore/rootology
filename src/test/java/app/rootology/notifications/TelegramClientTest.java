@@ -7,7 +7,6 @@ import app.rootology.resilience.CircuitBreaker;
 import app.rootology.resilience.CircuitBreakers;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
@@ -18,6 +17,10 @@ import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -55,6 +58,9 @@ class TelegramClientTest {
 
 	private MockRestServiceServer server;
 
+	/** Movable, so a test can wait out a Telegram retry_after without sleeping. */
+	private final MutableClock clock = new MutableClock(Instant.parse("2026-12-22T08:00:00Z"));
+
 	private TelegramClient client;
 
 	@BeforeEach
@@ -62,7 +68,7 @@ class TelegramClientTest {
 		RestClient.Builder builder = RestClient.builder();
 		server = MockRestServiceServer.bindTo(builder).build();
 		RestClient stub = builder.build();
-		client = new TelegramClient(stub, stub, "https://api.telegram.org", TOKEN, 25, sends, polls);
+		client = new TelegramClient(stub, stub, "https://api.telegram.org", TOKEN, 25, sends, polls, clock);
 		logs.start();
 		root.addAppender(logs);
 	}
@@ -153,7 +159,7 @@ class TelegramClientTest {
 	@Test
 	void withoutATokenNothingIsEverCalled() {
 		TelegramClient unconfigured = new TelegramClient(RestClient.create(), RestClient.create(),
-				"https://api.telegram.org", " ", 25, sends, polls);
+				"https://api.telegram.org", " ", 25, sends, polls, clock);
 
 		assertThat(unconfigured.configured()).isFalse();
 		assertThat(unconfigured.send(CHAT, "x")).isEqualTo(TelegramClient.Delivery.UNAVAILABLE);
@@ -209,26 +215,6 @@ class TelegramClientTest {
 
 		server.verify(); // the five later polls made no request
 		assertThat(logged()).as("no line per poll while the circuit is open").hasSize(linesWhileFailing);
-	}
-
-	/**
-	 * A 429 on getUpdates carries {@code parameters.retry_after}: the next call must not
-	 * be before it, or Telegram answers 429 again.
-	 */
-	@Test
-	@Disabled("audit #157: 2 a 429 retry_after on getUpdates is not honoured")
-	void aRateLimitedPollIsNotAskedAgainBeforeRetryAfter() {
-		server
-			.expect(ExpectedCount.once(),
-					requestTo(org.hamcrest.Matchers.startsWith("https://api.telegram.org/bot" + TOKEN + "/getUpdates")))
-			.andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).contentType(MediaType.APPLICATION_JSON)
-				.body("{\"ok\":false,\"error_code\":429,\"description\":\"Too Many Requests\","
-						+ "\"parameters\":{\"retry_after\":30}}"));
-
-		assertThat(client.updates(41)).isEmpty();
-		assertThat(client.updates(41)).as("no call before retry_after").isEmpty();
-
-		server.verify();
 	}
 
 	/**
@@ -294,6 +280,103 @@ class TelegramClientTest {
 		// No observation registry: the static RestClient records no http.client.requests
 		// at all.
 		assertThat(meters.find("http.client.requests").meters()).isEmpty();
+	}
+
+	/**
+	 * A 429 on getUpdates carries {@code parameters.retry_after} (audit #157): the next
+	 * call is not made before it, or Telegram answers 429 again. Until then no request is
+	 * made at all, the circuit stays closed and the wait is logged once at info.
+	 */
+	@Test
+	void aRateLimitedPollIsNotAskedAgainBeforeRetryAfter() {
+		server
+			.expect(ExpectedCount.once(),
+					requestTo(org.hamcrest.Matchers.startsWith("https://api.telegram.org/bot" + TOKEN + "/getUpdates")))
+			.andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).contentType(MediaType.APPLICATION_JSON)
+				.body("{\"ok\":false,\"error_code\":429,\"description\":\"Too Many Requests\","
+						+ "\"parameters\":{\"retry_after\":30}}"));
+
+		assertThat(client.updates(41)).isEmpty();
+		int linesWhileWaiting = logged().size();
+		for (int i = 0; i < 5; i++) {
+			clock.advance(Duration.ofSeconds(5));
+			assertThat(client.updates(41)).as("no call before retry_after").isEmpty();
+		}
+
+		server.verify(); // one request only: the five polls made none
+		assertThat(polls.state()).as("a 429 is not a failure").isEqualTo(CircuitBreaker.State.CLOSED);
+		assertThat(logged()).as("one line for the wait, not one per poll")
+			.hasSize(linesWhileWaiting)
+			.anyMatch(line -> line.contains("30"));
+	}
+
+	/** After retry_after the poll asks again, as it always did. */
+	@Test
+	void aPollAsksAgainOnceRetryAfterHasPassed() {
+		server
+			.expect(requestTo(org.hamcrest.Matchers.startsWith("https://api.telegram.org/bot" + TOKEN + "/getUpdates")))
+			.andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).contentType(MediaType.APPLICATION_JSON)
+				.body("{\"ok\":false,\"error_code\":429,\"parameters\":{\"retry_after\":30}}"));
+		server
+			.expect(requestTo(org.hamcrest.Matchers.allOf(
+					org.hamcrest.Matchers.startsWith("https://api.telegram.org/bot" + TOKEN + "/getUpdates"),
+					org.hamcrest.Matchers.containsString("offset=41"))))
+			.andRespond(withSuccess("{\"ok\":true,\"result\":[]}", MediaType.APPLICATION_JSON));
+
+		assertThat(client.updates(41)).isEmpty();
+		clock.advance(Duration.ofSeconds(29));
+		assertThat(client.updates(41)).as("still waiting").isEmpty();
+		clock.advance(Duration.ofSeconds(1));
+		assertThat(client.updates(41)).as("the wait is over").contains(List.of());
+
+		server.verify();
+	}
+
+	/** A 429 without retry_after says nothing about when: it is a failure, as before. */
+	@Test
+	void aRateLimitWithoutRetryAfterIsAPlainFailure() {
+		server
+			.expect(ExpectedCount.times(CircuitBreaker.FAILURE_THRESHOLD),
+					requestTo(org.hamcrest.Matchers.startsWith("https://api.telegram.org/bot" + TOKEN + "/getUpdates")))
+			.andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).contentType(MediaType.APPLICATION_JSON)
+				.body("{\"ok\":false,\"error_code\":429,\"description\":\"Too Many Requests\"}"));
+
+		for (int i = 0; i < CircuitBreaker.FAILURE_THRESHOLD; i++) {
+			assertThat(client.updates(41)).as("asked again at once").isEmpty();
+		}
+
+		assertThat(polls.state()).isEqualTo(CircuitBreaker.State.OPEN);
+		server.verify();
+	}
+
+	/** Moving time by hand, so a retry_after is waited out without sleeping. */
+	private static final class MutableClock extends Clock {
+
+		private Instant now;
+
+		MutableClock(Instant now) {
+			this.now = now;
+		}
+
+		void advance(Duration by) {
+			now = now.plus(by);
+		}
+
+		@Override
+		public ZoneId getZone() {
+			return ZoneId.of("UTC");
+		}
+
+		@Override
+		public Clock withZone(ZoneId zone) {
+			throw new UnsupportedOperationException("the tests only need one zone");
+		}
+
+		@Override
+		public Instant instant() {
+			return now;
+		}
+
 	}
 
 	private List<String> logged() {
