@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pleach": "0.2.1",
+  "pleach": "0.3.0",
   "bindings": ["java"],
   "slots": {
     "format": {

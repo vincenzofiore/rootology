@@ -67,7 +67,7 @@ jobs:
           sudo tar -xzf gitleaks_8.30.1_linux_x64.tar.gz -C /usr/local/bin gitleaks
           pipx install semgrep==1.190.0
       - name: Format, secrets and SAST
-        run: npx --yes @getpleach/cli@0.2.1 verify --slot format --slot secrets --slot sast
+        run: npx --yes @getpleach/cli@0.3.0 verify --slot format --slot secrets --slot sast
 
   # The deployable image (#12, docs/operations.md), pushed to GitHub Container Registry once the tests pass:
   # for a push to main as `latest` and the commit; for a release tag vX.Y.Z (a commit of main) as `X.Y.Z` and
