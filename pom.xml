@@ -31,18 +31,18 @@
 		<revision>0.8.0-SNAPSHOT</revision>
 		<java.version>25</java.version>
 		<spring-modulith.version>2.2.0</spring-modulith.version>
-		<embabel-agent.version>1.5.5</embabel-agent.version>
-		<vaadin.version>25.4.0</vaadin.version>
+		<embabel-agent.version>1.5.6</embabel-agent.version>
+		<vaadin.version>25.4.1</vaadin.version>
 		<!-- Tests tagged live-api call Claude and Jev for real; run them with -Plive -->
 		<excluded.test.groups>live-api</excluded.test.groups>
 		<!-- Code quality gates (#151): the versions were checked and approved by the owner -->
 		<maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
-		<pmd.version>7.30.0</pmd.version>
+		<pmd.version>7.31.0</pmd.version>
 		<jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
 		<!-- Pleach gates (#190): versions checked and approved by the owner -->
 		<spring-javaformat.version>0.0.48</spring-javaformat.version>
 		<maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
-		<checkstyle.version>14.5.0</checkstyle.version>
+		<checkstyle.version>14.6.0</checkstyle.version>
 		<archunit.version>1.5.1</archunit.version>
 	</properties>
 	<dependencies>
